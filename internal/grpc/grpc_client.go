@@ -63,7 +63,7 @@ func (g *GRPCAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 	}
 	return &PredictResult{
 		IsAnomaly: resp.GetIsAnomaly(),
-		RiskScore: resp.GetRiskScore(),
+		RiskScore: resp.GetRiskScore() / 100, // AI 서버는 0~100으로 보낸다
 		EventID:   resp.GetEventId(),
 	}, nil
 }

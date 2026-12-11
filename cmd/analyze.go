@@ -73,14 +73,8 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, apiKey string, t
 			StoreEvent:     true,
 		})
 		if err != nil {
-			if errors.Is(err, context.DeadlineExceeded) {
-				log.Printf("AI 타임아웃: user=%s", req.UserID)
-				http.Error(w, "AI Server Timeout", http.StatusGatewayTimeout) // 504
-			} else {
-				log.Printf("AI 오류: %v", err)
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError) // 500
-			}
-			return
+			log.Printf("AI 오류, 기본 ALLOW 처리: %v", err)
+			resp = &aigrpc.PredictResult{}
 		}
 
 		_ = store.DeleteFingerprint(ctx, req.SessionToken)
@@ -110,16 +104,12 @@ func writeResult(w http.ResponseWriter, resp *aigrpc.PredictResult) {
 	})
 }
 
-// actionFromResult는 is_anomaly를 1차 판단 기준으로 삼는다.
-// AI 서버의 risk_score가 아직 0.0~1.0 스케일을 보장하지 않는 상태라
-// (예: 37.75 같은 비정상 값 관측됨) score 단독으로는 액션을 결정하지 않는다.
-// TODO: AI 팀과 risk_score 스케일 정합성 확인 후 score 기반 세분화 로직 복원
+// actionFromResult는 is_anomaly를 1차 기준으로, risk_score(0.0~1.0)를 보조 기준으로 쓴다.
 func actionFromResult(isAnomaly bool, score float32) string {
 	if isAnomaly {
 		return "BLOCK"
 	}
-	// score가 정상 범위(0.0~1.0)일 때만 보조적으로 CHALLENGE 판단
-	if score >= 0 && score <= 1 && score >= 0.4 {
+	if score >= 0.4 {
 		return "CHALLENGE"
 	}
 	return "ALLOW"

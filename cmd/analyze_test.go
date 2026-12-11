@@ -134,3 +134,16 @@ func TestProxy(t *testing.T) {
 		})
 	}
 }
+
+func TestActionFromResult(t *testing.T) {
+	tests := []struct {
+		anomaly bool
+		score   float32
+		want    string
+	}{{false, 0.39, "ALLOW"}, {false, 0.4, "CHALLENGE"}, {false, 1, "CHALLENGE"}, {true, 0.1, "BLOCK"}}
+	for _, tt := range tests {
+		if got := actionFromResult(tt.anomaly, tt.score); got != tt.want {
+			t.Errorf("actionFromResult(%v, %v) = %s, want %s", tt.anomaly, tt.score, got, tt.want)
+		}
+	}
+}
