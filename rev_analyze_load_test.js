@@ -1,4 +1,4 @@
-// 백엔드(TARGET_URL)는 mendhak/http-https-echo여야 한다. 받은 헤더를 JSON으로 돌려줘 토큰을 읽을 수 있다.
+// 백엔드(TARGET_URL)는 받은 X-Session-Token을 응답 헤더로 돌려줘야 한다 (VM의 dummy-backend가 그렇게 동작).
 // 실행: k6 run -e BASE_URL=... -e INTERNAL_API_KEY=... rev_analyze_load_test.js
 // 주의: AI DB에 가짜 기록이 쌓이므로 운영 AI 서버에는 실행하지 않는다.
 import http from 'k6/http';
@@ -30,7 +30,7 @@ export default function () {
   // ─── 1단계: "/" 요청으로 fingerprint 수집 + session_token 발급 ───
   const fpRes = http.get(`${BASE_URL}/`);
 
-  const sessionToken = fpRes.status === 200 && fpRes.json('headers.x-session-token');
+  const sessionToken = fpRes.headers['X-Session-Token'];
 
   const fpSuccess = check(fpRes, {
     'fingerprint request succeeded': (r) => r.status === 200,
