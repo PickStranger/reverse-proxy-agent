@@ -17,7 +17,7 @@ services:
       restart: unless-stopped
 
     demo-backend:
-      image: demo-backend:63bed54
+      image: demo-backend:82047ab
       container_name: pickstranger-demo-backend
       environment:
         DB_URL: "jdbc:mysql://mysql:3306/pickstranger"
