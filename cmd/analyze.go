@@ -49,6 +49,7 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, country func(ip 
 		} else if err != nil {
 			// Fail-Open: Redis 장애가 로그인을 막지 않게 한다.
 			log.Printf("fingerprint 조회 실패, 기본 ALLOW 처리: %v", err)
+			metrics.FailOpenTotal.Inc()
 			writeResult(w, &aigrpc.PredictResult{})
 			return
 		}

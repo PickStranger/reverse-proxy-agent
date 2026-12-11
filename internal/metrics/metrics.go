@@ -60,11 +60,18 @@ var (
 		},
 	)
 
-	// Fail-Open으로 처리된(=AI 호출 생략하고 기본 ALLOW 처리한) 요청 수
+	// AI나 Redis 장애로 판정하지 못하고 허용한(Fail-Open) 로그인 수
 	FailOpenTotal = promauto.NewCounter(
 		prometheus.CounterOpts{
 			Name: "rev_ai_failopen_total",
-			Help: "Total number of requests handled via fail-open (AI call skipped due to circuit breaker)",
+			Help: "Total number of logins allowed without a decision because the AI server or Redis failed",
 		},
 	)
 )
+
+func init() {
+	// 처음부터 0으로 내보내야 Prometheus의 increase()가 첫 판정도 센다.
+	for _, d := range []string{"allow", "challenge", "block"} {
+		RiskDecisionTotal.WithLabelValues(d)
+	}
+}
