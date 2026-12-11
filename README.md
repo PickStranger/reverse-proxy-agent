@@ -1,44 +1,205 @@
 # PickStranger Reverse Proxy Agent
 
 로그인 요청의 위험도를 판정하는 Go 기반 리버스 프록시입니다.
-모든 요청은 핑거프린트만 남기고 통과시키며, 위험도 판정은 로그인 직후에만 수행합니다. AI 분석 서버가 응답하지 않을 때는 Circuit Breaker가 호출을 건너뛰어 서비스 응답을 유지합니다.
+모든 요청의 핑거프린트를 남기고 백엔드로 전달하며, 위험도 판정은 로그인 직후에만 수행합니다. 위험한 로그인은 차단하고, 평소와 다른 로그인에는 2차 인증을 요구합니다. AI 분석 서버가 응답하지 않을 때는 로그인을 허용해 서비스가 멈추지 않게 합니다.
 
 - 기간: 2026.03 ~ 2026.08 (6개월)
 - 인원: 2인 프로젝트
 - 담당: 리버스 프록시 설계, gRPC 연동, 성능 검증 및 병목 분석, 최적화
 
 ## 아키텍처
+
 ```text
-Client ──▶ rev (Go Reverse Proxy :9000)
-├── / 핑거프린트 저장 후 Original Service로 통과
-├── /internal/analyze Redis 조회 → AI 위험도 판정 (gRPC)
-├── /metrics 요청 수, 지연시간, Circuit Breaker 상태
-└── Circuit Breaker ──▶ ai-lb (Nginx, round-robin)
-├── rba #1 (XGBoost, gRPC :50051)
-└── rba #2 (XGBoost, gRPC :50051)
+Client ──▶ rev (HTTPS :443) ──▶ 백엔드 (PickStranger SDK)
+             │                      │
+             │                      │ 로그인 직후, 내부망에서만 호출
+             ◀──────────────────────┘
+             │  /internal/analyze   위험도 판정
+             │  /internal/confirm   2차 인증 통과 알림
+             │
+             ├── Redis              핑거프린트, 블랙리스트
+             └── Circuit Breaker ──▶ ai-lb (Nginx, round-robin)
+                                       ├── rba #1 (gRPC :50051)
+                                       └── rba #2 (gRPC :50051)
+
+Prometheus (5초마다 rev의 /metrics 수집) ──▶ Grafana
 ```
 
-Prometheus (scrape 5s) ──▶ Grafana (:3000)
+- **SDK:** [PickStranger-SDK](https://github.com/PickStranger/PickStranger-SDK)
+- **AI 서버:** [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI/tree/feature/user-pattern)
 
-- 핑거프린트 저장소: Redis (IP, User-Agent 기반, TTL 저장)
-- 판정 경로: 로그인 직후 1회만 AI 서버에 gRPC 요청
-- 장애 경로: 연속 5회 실패 시 30초간 AI 호출을 건너뛰고 ALLOW로 응답
+## 요청 흐름
+
+```text
+1. 모든 요청
+   핑거프린트 추출 (IP + User-Agent + Accept-Language → SHA-256)
+   → 세션 토큰을 발급해 Redis에 60초 저장
+   → 블랙리스트에 있으면 403 차단 안내 화면 (화이트리스트 IP는 건너뜀)
+   → X-Session-Token 헤더를 붙여 백엔드로 전달
+
+2. 로그인 직후: SDK가 POST /internal/analyze 호출
+   세션 토큰으로 핑거프린트 조회 → 국가와 기기 판별 → AI 판정
+   → ALLOW      로그인 허용
+   → CHALLENGE  2차 인증 요구
+   → BLOCK      로그인 거부, 핑거프린트를 블랙리스트에 등록 (기본 1시간)
+
+3. 2차 인증 통과: SDK가 POST /internal/confirm 호출
+   → AI가 이 로그인을 평소 패턴으로 학습해 다음부터는 2차 인증을 요구하지 않음
+```
+
+## 위험도 판정
+
+AI 서버가 사용자의 과거 로그인과 비교해 점수를 매깁니다. 비교에는 정상으로 확인된 로그인이 3번 이상 필요합니다.
+
+| 조건 | 점수 |
+|---|---|
+| 처음 보는 국가 | 45 |
+| 처음 보는 기기 (OS, 브라우저, 기기 종류) | 40 |
+| 3시간 안에 다른 국가로 이동 | 30 |
+| 평소와 다른 시간대 (기록 10번 이상부터) | 10 |
+
+합계가 **40점 이상이면 CHALLENGE, 70점 이상이면 BLOCK**입니다. rev의 API는 이 점수를 0.0~1.0으로 응답합니다.
+
+## 내부 API
+
+백엔드만 호출하는 API입니다. `POST`로 보내며, `X-Internal-Key` 헤더에 `INTERNAL_API_KEY` 값을 넣어야 합니다. HTTPS를 켜면 공개 주소에서는 제공하지 않고 내부 포트(9000)에서만 제공합니다.
+
+| 경로 | 요청 | 응답 |
+|---|---|---|
+| `/internal/analyze` | `{"session_token": "...", "user_id": "..."}` | `{"action": "ALLOW", "risk_score": 0.1, "is_anomaly": false, "event_id": 1}` |
+| `/internal/confirm` | `{"event_id": 1}` | `204 No Content` |
+
+| 오류 | 이유 |
+|---|---|
+| 400 | 요청 형식이 잘못됨 |
+| 401 | 키가 틀렸거나, 세션 토큰이 만료·사용됨 |
+| 405 | `POST`가 아님 |
+| 413 | 요청 본문이 4KB를 넘음 |
+| 502 | 2차 인증 결과를 AI 서버에 전달하지 못함 (`confirm`) |
 
 ## 주요 구현
 
 **핑거프린팅 프록시**
-IP와 User-Agent 핑거프린트를 Redis에 TTL과 함께 저장합니다. 모든 요청은 통과시키고, 위험도 판정은 로그인 직후에만 수행합니다.
+핑거프린트를 Redis에 저장하고 세션 토큰으로 로그인과 연결합니다. 토큰은 60초 동안 한 번만 쓸 수 있고, 클라이언트가 직접 보낸 `X-Session-Token`은 지워서 위조를 막습니다.
+
+**HTTPS 자동 인증서**
+`TLS_DOMAIN`을 설정하면 Let's Encrypt 인증서를 자동으로 발급하고 갱신합니다. 앞단에 Nginx를 두면 접속자 IP가 모두 Nginx로 보이므로 rev가 직접 HTTPS를 처리합니다.
 
 **gRPC 연동**
-AI 서버의 실제 proto 기준으로 인터페이스를 맞췄습니다(Method not found 해결). Mock 서버와 실서버를 환경변수로 전환할 수 있게 해서, AI 서버 없이도 독립적으로 테스트할 수 있습니다.
+환경변수로 Mock과 실제 AI 서버를 전환할 수 있어 AI 서버 없이도 테스트할 수 있습니다.
 
 **Circuit Breaker (Fail-Open)**
-AI 서버 장애 시에도 서비스가 멈추지 않도록, 연속 5회 실패하면 30초간 AI 호출을 생략하고 ALLOW로 응답합니다. 우회 상태는 메트릭(`rev_circuit_breaker_open`)으로 노출해 즉시 감지할 수 있습니다.
+AI 서버 호출이 연속 5회 실패하면 30초간 호출을 건너뛰고 ALLOW로 응답합니다. 잘못된 요청은 실패로 세지 않으므로, 공격자가 일부러 회로를 열어 탐지를 끌 수 없습니다.
 
 **관측**
-Prometheus로 요청 수, 지연시간, 회로 상태를 수집하고 Grafana 대시보드로 시각화합니다.
+`/metrics`에서 Prometheus 지표를 제공합니다.
+
+| 지표 | 내용 |
+|---|---|
+| `rev_http_requests_total` | 요청 수 |
+| `rev_http_request_duration_seconds` | 응답 시간 |
+| `rev_ai_grpc_duration_seconds` | AI 서버 호출 시간 |
+| `rev_in_flight_requests` | 처리 중인 요청 수 |
+| `rev_risk_decision_total` | 판정 결과별 횟수 |
+| `rev_ai_failopen_total` | AI 장애로 판정 없이 허용한 횟수 |
+| `rev_circuit_breaker_open` | Circuit Breaker 상태 (1이면 열림) |
+
+## 실행 방법
+
+### AI 서버 없이 로컬에서 실행
+
+Go 1.26과 Docker가 필요합니다.
+
+```bash
+cp .env.example .env   # INTERNAL_API_KEY를 바꾸고, TARGET_URL에 백엔드 주소를 넣는다
+docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
+go run ./cmd
+```
+
+### Docker Compose로 실행
+
+rev, Redis, AI 서버, Prometheus를 함께 실행합니다. `.env`에 다음 값을 설정합니다.
+
+- `AI_IMAGE`: AI 서버 이미지
+- `TARGET_URL`: 컨테이너에서 접근할 수 있는 백엔드 주소. 같은 컴퓨터에서 실행 중이면 `http://host.docker.internal:<포트>`
+
+```bash
+docker compose up -d --build
+```
+
+### Azure VM에 배포
+
+[deploy/azure](deploy/azure/README.md)를 참고하세요.
+
+### 테스트
+
+```bash
+go test -race ./...
+
+# 부하 테스트 (k6)
+k6 run -e BASE_URL=http://localhost:9000 rev_load_test.js
+k6 run -e BASE_URL=http://localhost:9000 -e INTERNAL_API_KEY=<키> rev_analyze_load_test.js
+```
+
+`rev_analyze_load_test.js`는 백엔드가 `X-Session-Token`을 응답 헤더로 돌려줘야 동작합니다. AI 서버에 가짜 로그인 기록이 쌓이므로 운영 환경에서는 실행하지 마세요.
+
+## 환경변수
+
+| 환경변수 | 기본값 | 설명 |
+|---|---|---|
+| `INTERNAL_API_KEY` | (필수) | 백엔드와 공유하는 키. 없으면 시작하지 않음 |
+| `TARGET_URL` | `http://localhost:8080` | 백엔드 주소 |
+| `PORT` | `9000` | rev 포트. HTTPS를 켜면 내부용 |
+| `REDIS_ADDR` | `localhost:6379` | Redis 주소 |
+| `TLS_DOMAIN` | | HTTPS 도메인. 비우면 HTTP로 동작 |
+| `TLS_CERT_DIR` | `/certs` | 발급받은 인증서를 보관할 폴더 |
+| `PRESERVE_HOST_HEADER` | `false` | `true`면 원본 Host 헤더를 백엔드에 전달 |
+| `TARGET_INSECURE_SKIP_VERIFY` | `false` | `true`면 백엔드의 TLS 인증서를 검증하지 않음 |
+| `WHITELIST_IPS` | | 블랙리스트를 적용하지 않을 IP (쉼표로 구분) |
+| `BLACKLIST_TTL` | `3600` | 블랙리스트 유지 시간 (초) |
+| `GEOIP_DB` | | 국가 판별용 `.mmdb` 경로. 비우면 국가 기반 탐지가 꺼짐 |
+| `USE_MOCK_AI` | `false` | `true`면 실제 AI 서버 대신 Mock 사용 |
+| `BLOCK_THRESHOLD` | `0.8` | Mock에서만 쓰는 차단 기준 |
+| `AI_GRPC_ADDR` | `localhost:50051` | AI 서버(또는 ai-lb) 주소 |
+| `AI_GRPC_TLS` | `false` | AI 서버 연결에 TLS 사용 |
+| `AI_TIMEOUT` | `5s` | AI 응답 대기 시간 |
+| `CIRCUIT_BREAKER_THRESHOLD` | `5` | 회로를 여는 연속 실패 횟수 |
+| `CIRCUIT_BREAKER_COOLDOWN` | `30s` | 회로를 열어 두는 시간 |
+
+## 디렉토리 구조
+
+```text
+reverse-proxy-agent/
+├── cmd/
+│   ├── main.go                  # 진입점: 설정 로드, 핸들러 등록, 서버 시작
+│   ├── proxy.go                 # 블랙리스트 확인, 세션 토큰 발급, 백엔드로 전달
+│   ├── analyze.go               # /internal/analyze
+│   ├── confirm.go               # /internal/confirm
+│   ├── tls.go                   # HTTPS, 자동 인증서
+│   └── blocked.html             # 차단 안내 화면
+├── internal/
+│   ├── clientinfo/              # 기기(User-Agent)와 국가(GeoIP) 판별
+│   ├── config/                  # 환경변수 로드
+│   ├── grpc/                    # AI 클라이언트(실제, Mock), Circuit Breaker
+│   ├── metrics/                 # Prometheus 지표 정의
+│   ├── middleware/              # 핑거프린트, 세션 토큰, 지표 수집
+│   └── redis/                   # 핑거프린트와 블랙리스트 저장
+├── pkg/gen/                     # protoc 생성 코드
+├── proto/
+│   ├── rba_service.proto        # AI 서버 연동
+│   └── environment.proto        # SDK 설정 연동용 (현재 미사용)
+├── deploy/azure/                # Azure VM 배포 설정
+├── static/fingerprint.js        # 브라우저 핑거프린트 스크립트 (현재 빈 파일)
+├── docker-compose.yml
+├── Dockerfile
+├── prometheus.yml
+├── rev_load_test.js             # k6: 프록시 경로 부하 테스트
+└── rev_analyze_load_test.js     # k6: 위험도 판정 부하 테스트
+```
 
 ## 성능 검증 결과
+
+> 위험도 판정 방식을 바꾸고 HTTPS를 적용하기 전 버전에서 측정한 결과입니다.
 
 ### 1. 병목 발견 (Circuit Breaker 적용 전, 100 VU)
 
@@ -75,93 +236,12 @@ Prometheus로 요청 수, 지연시간, 회로 상태를 수집하고 Grafana �
 - 같은 호스트에서 AI 서버를 늘려도 처리량은 늘지 않으므로, 추론 자체를 최적화하거나 **별도 호스트로 확장**하는 것이 필요합니다.
 - 이번 검증은 2 vCPU 한 대에서 진행했으므로, 별도 호스트 구성은 아직 검증하지 않았습니다.
 
-## 실행 방법
-
-```bash
-# 환경 준비 (Docker Compose)
-docker compose up -d
-
-# Mock AI 서버로 독립 실행
-[ ] 환경변수 설정 예시
-
-# 부하 테스트 (k6)
-[ ] 스크립트 경로 및 실행 명령
-```
-
-| 환경변수 | 설명 |
-|---|---|
-| `AI_MODE` | `mock` 또는 `real` [ ] 실제 변수명 확인 |
-| `REDIS_ADDR` | Redis 주소 [ ] |
-| `AI_GRPC_ADDR` | AI 서버(또는 ai-lb) gRPC 주소 [ ] |
-
-## 디렉토리 구조
-```text,
-reverse-proxy-agent/
-├── cmd/
-│   └── main.go                  # 진입점: 설정 로드, 핸들러 등록, 서버 시작
-├── internal/
-│   ├── config/
-│   │   └── config.go            # 환경변수 로드 (.env 지원)
-│   ├── grpc/
-│   │   ├── mock_client.go       # AIClient 인터페이스, PredictInput/Result, Mock 구현
-│   │   ├── grpc_client.go       # 실제 AI gRPC 클라이언트 (rba.RBAService)
-│   │   └── circuit_breaker.go   # Circuit Breaker (Fail-Open)
-│   ├── middleware/
-│   │   ├── fingerprint.go       # 핑거프린트 추출·해시·Redis 저장
-│   │   ├── session_token.go     # 세션 토큰 생성 (crypto/rand)
-│   │   └── metrics.go           # Prometheus 계측 미들웨어
-│   ├── metrics/
-│   │   └── metrics.go           # Prometheus 메트릭 정의
-│   ├── proxy/
-│   │   └── injector.go          # (미사용) 프록시 래퍼, main.go와 중복
-│   └── redis/
-│       └── client.go            # 블랙리스트·핑거프린트 저장 래퍼
-├── pkg/gen/                     # protoc 생성 코드 (커밋에 포함)
-│   ├── rba/                     # rba_service.proto → AI 서버 연동 (사용 중)
-│   ├── env/                     # environment.proto (SDK ↔ rev 설정 계약)
-│   ├── environment/             # environment.proto 이전 생성본 (중복)
-│   └── anomaly/                 # anomaly.proto (초기 설계, 현재 미사용)
-├── proto/
-│   ├── rba_service.proto        # AI 서버 계약 (Predict RPC)
-│   ├── environment.proto        # RevEnvironmentConfigService (SDK 연동용)
-│   └── anomaly.proto            # 초기 Analyze RPC 정의 (Predict로 대체됨)
-├── static/
-│   └── fingerprint.js           # 브라우저 핑거프린트 스크립트 (현재 빈 파일)
-├── prometheus.yml               # Prometheus 스크랩 설정 (rev:9000, 5초)
-├── rev_load_test.js             # k6: 패스스루 경로(/) 부하 테스트
-├── rev_analyze_load_test.js     # k6: /internal/analyze 부하 테스트
-├── Dockerfile                   # 멀티스테이지 빌드, non-root 실행
-├── .dockerignore
-├── .gitignore                   # .env 제외
-├── .env                         # 로컬 설정 (커밋 안 함)
-├── go.mod / go.sum
-└── README.md
-```
-
-##요청 흐름
-```text
-클라이언트 ──► rev :9000
-                │
-                ├─ /                 모든 경로(백엔드로 프록시)
-                │    1. 핑거프린트 추출 (IP + User-Agent + Accept-Language → SHA-256)
-                │    2. 세션 토큰 발급, Redis에 60초 저장  (fp:<token>)
-                │    3. 화이트리스트 IP면 통과
-                │    4. 블랙리스트(blacklist:<hash>)면 403
-                │    5. X-Session-Token 헤더를 붙여 백엔드로 전달
-                │
-                ├─ /internal/analyze  SDK가 로그인 직후 호출 (POST)
-                │    1. 세션 토큰으로 Redis에서 핑거프린트 조회
-                │    2. Circuit Breaker → AI gRPC Predict
-                │    3. 토큰 삭제, 이상(is_anomaly)이면 핑거프린트 해시를 블랙리스트에 등록
-                │    4. {risk_score, is_anomaly, action(ALLOW/CHALLENGE/BLOCK)} 응답
-                │
-                └─ /metrics           Prometheus 지표
-```
-
 ## 팀
 
 - 2인 프로젝트 (리버스 프록시 설계, gRPC 연동, 성능 검증 및 병목 분석 담당)
 
-## 라이선스 표기
+## 라이선스
+
+[Apache License 2.0](LICENSE)
 
 국가 판별 데이터: [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0)
