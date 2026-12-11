@@ -122,7 +122,7 @@ AI 서버 호출이 연속 5회 실패하면 30초간 호출을 건너뛰고 ALL
 | `rev_ai_grpc_duration_seconds` | AI 서버 호출 시간 |
 | `rev_in_flight_requests` | 처리 중인 요청 수 |
 | `rev_risk_decision_total` | 판정 결과별 횟수 |
-| `rev_ai_failopen_total` | AI 장애로 판정 없이 허용한 횟수 |
+| `rev_ai_failopen_total` | AI나 Redis 장애로 판정 없이 허용한 횟수 |
 | `rev_circuit_breaker_open` | Circuit Breaker 상태 (1이면 열림) |
 
 ## 실행 방법

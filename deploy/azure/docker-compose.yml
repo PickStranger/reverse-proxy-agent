@@ -103,8 +103,14 @@ services:
         - "3000:3000"
       environment:
         GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD 필요}"
+        GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/etc/pickstranger/dashboards/pickstranger.json"
+      volumes:
+        - grafana-data:/var/lib/grafana
+        - ./grafana/provisioning:/etc/grafana/provisioning:ro
+        - ./grafana/dashboards:/etc/pickstranger/dashboards:ro
       restart: unless-stopped
 
 volumes:
   rba-models:
   rba-data:
+  grafana-data:

@@ -1,0 +1,70 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: pickstranger
+    folder: PickStranger
+    interval: 30s
+    rules:
+      - uid: failopen
+        title: 판정 없이 로그인 허용
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: 최근 5분 안에 AI나 Redis 장애로 위험도를 확인하지 못하고 허용한 로그인이 있습니다.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'increase(rev_ai_failopen_total[5m])'}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+      - uid: breaker
+        title: AI 호출 중단
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: AI 서버가 연속으로 실패해 호출을 멈췄습니다. 복구된 뒤 다음 로그인이 성공하면 풀립니다.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'rev_circuit_breaker_open'}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+      - uid: rev-down
+        title: rev 응답 없음
+        condition: C
+        for: 30s
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: rev가 30초 넘게 응답하지 않습니다. 사이트에 접속할 수 없습니다.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'up{job="rev"}'}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [1]}
