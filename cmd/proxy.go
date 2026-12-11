@@ -19,7 +19,7 @@ type proxyStore interface {
 }
 
 // proxyHandler는 블랙리스트를 확인하고 session_token을 붙여 서비스앱으로 전달한다.
-func proxyHandler(store proxyStore, proxy http.Handler, whitelist map[string]bool) http.Handler {
+func proxyHandler(store proxyStore, proxy http.Handler, whitelist map[string]bool, guard *sessionGuard) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// 클라이언트가 위조한 토큰은 어떤 경로로도 백엔드에 전달하지 않는다.
 		r.Header.Del("X-Session-Token")
@@ -34,6 +34,10 @@ func proxyHandler(store proxyStore, proxy http.Handler, whitelist map[string]boo
 		if err != nil {
 			log.Printf("fingerprint 저장 실패: %v", err)
 			proxy.ServeHTTP(w, r)
+			return
+		}
+
+		if !guard.allow(w, r, fp) {
 			return
 		}
 

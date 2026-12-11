@@ -227,7 +227,7 @@
       "gridPos": {
         "x": 0,
         "y": 4,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -273,9 +273,9 @@
       "title": "2차 인증(OTP)",
       "type": "stat",
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 4,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -321,9 +321,9 @@
       "title": "차단",
       "type": "stat",
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 4,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -363,6 +363,55 @@
           ]
         }
       }
+    },
+    {
+      "id": 12,
+      "title": "세션 탈취 차단",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(rev_session_hijack_total[$__range])))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "다른 기기나 국가에서 같은 로그인을 사용해 막은 횟수입니다."
     },
     {
       "id": 8,

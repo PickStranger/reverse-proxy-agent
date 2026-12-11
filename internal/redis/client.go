@@ -67,6 +67,11 @@ func (c *Client) GetFingerprint(ctx context.Context, sessionToken string, dest i
 	return json.Unmarshal([]byte(val), dest)
 }
 
+// ExtendFingerprint는 fingerprint를 기억하는 시간을 늘린다.
+func (c *Client) ExtendFingerprint(ctx context.Context, sessionToken string, ttl time.Duration) error {
+	return c.rdb.Expire(ctx, "fp:"+sessionToken, ttl).Err()
+}
+
 // 역할 끝난 session_token 삭제
 func (c *Client) DeleteFingerprint(ctx context.Context, sessionToken string) error {
 	return c.rdb.Del(ctx, "fp:"+sessionToken).Err()

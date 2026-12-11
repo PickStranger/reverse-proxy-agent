@@ -1,13 +1,14 @@
 # rev를 HTTPS로 공개한다. 9000(내부 API, 메트릭)은 도커 안에서만 쓴다.
 services:
     rev:
-      image: pickstranger-rev:c106589
+      image: pickstranger-rev:0e04f0e
       ports: !override
         - "443:8443"
         - "80:8080"
       environment:
         TARGET_URL: "http://demo-backend:8080"
         PRESERVE_HOST_HEADER: "true"
+        SESSION_COOKIE: "JSESSIONID"
         TLS_DOMAIN: "${TLS_DOMAIN:?}"
       volumes:
         - rev-certs:/certs

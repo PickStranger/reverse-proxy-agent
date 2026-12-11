@@ -150,7 +150,7 @@ func TestProxy(t *testing.T) {
 			req.Header.Set("X-Session-Token", "forged")
 			req.Header.Set("Connection", tt.connection)
 			w := httptest.NewRecorder()
-			proxyHandler(&tt.store, backend, tt.whitelist).ServeHTTP(w, req)
+			proxyHandler(&tt.store, backend, tt.whitelist, &sessionGuard{}).ServeHTTP(w, req)
 
 			if w.Code != tt.status {
 				t.Errorf("status = %d, want %d", w.Code, tt.status)
