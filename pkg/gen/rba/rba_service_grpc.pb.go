@@ -19,14 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RBAService_Health_FullMethodName         = "/rba.RBAService/Health"
-	RBAService_Predict_FullMethodName        = "/rba.RBAService/Predict"
-	RBAService_LabelEvent_FullMethodName     = "/rba.RBAService/LabelEvent"
-	RBAService_ListLogins_FullMethodName     = "/rba.RBAService/ListLogins"
-	RBAService_TriggerTrain_FullMethodName   = "/rba.RBAService/TriggerTrain"
-	RBAService_GetTrainStatus_FullMethodName = "/rba.RBAService/GetTrainStatus"
-	RBAService_ListJobs_FullMethodName       = "/rba.RBAService/ListJobs"
-	RBAService_ReloadModel_FullMethodName    = "/rba.RBAService/ReloadModel"
+	RBAService_Health_FullMethodName     = "/rba.RBAService/Health"
+	RBAService_Predict_FullMethodName    = "/rba.RBAService/Predict"
+	RBAService_LabelEvent_FullMethodName = "/rba.RBAService/LabelEvent"
+	RBAService_ListLogins_FullMethodName = "/rba.RBAService/ListLogins"
 )
 
 // RBAServiceClient is the client API for RBAService service.
@@ -37,10 +33,6 @@ type RBAServiceClient interface {
 	Predict(ctx context.Context, in *PredictRequest, opts ...grpc.CallOption) (*PredictResponse, error)
 	LabelEvent(ctx context.Context, in *LabelRequest, opts ...grpc.CallOption) (*LabelResponse, error)
 	ListLogins(ctx context.Context, in *ListLoginsRequest, opts ...grpc.CallOption) (*ListLoginsResponse, error)
-	TriggerTrain(ctx context.Context, in *TrainRequest, opts ...grpc.CallOption) (*TrainResponse, error)
-	GetTrainStatus(ctx context.Context, in *TrainStatusRequest, opts ...grpc.CallOption) (*TrainStatusResponse, error)
-	ListJobs(ctx context.Context, in *ListJobsRequest, opts ...grpc.CallOption) (*ListJobsResponse, error)
-	ReloadModel(ctx context.Context, in *ReloadRequest, opts ...grpc.CallOption) (*ReloadResponse, error)
 }
 
 type rBAServiceClient struct {
@@ -91,46 +83,6 @@ func (c *rBAServiceClient) ListLogins(ctx context.Context, in *ListLoginsRequest
 	return out, nil
 }
 
-func (c *rBAServiceClient) TriggerTrain(ctx context.Context, in *TrainRequest, opts ...grpc.CallOption) (*TrainResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TrainResponse)
-	err := c.cc.Invoke(ctx, RBAService_TriggerTrain_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *rBAServiceClient) GetTrainStatus(ctx context.Context, in *TrainStatusRequest, opts ...grpc.CallOption) (*TrainStatusResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TrainStatusResponse)
-	err := c.cc.Invoke(ctx, RBAService_GetTrainStatus_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *rBAServiceClient) ListJobs(ctx context.Context, in *ListJobsRequest, opts ...grpc.CallOption) (*ListJobsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListJobsResponse)
-	err := c.cc.Invoke(ctx, RBAService_ListJobs_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *rBAServiceClient) ReloadModel(ctx context.Context, in *ReloadRequest, opts ...grpc.CallOption) (*ReloadResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReloadResponse)
-	err := c.cc.Invoke(ctx, RBAService_ReloadModel_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // RBAServiceServer is the server API for RBAService service.
 // All implementations must embed UnimplementedRBAServiceServer
 // for forward compatibility.
@@ -139,10 +91,6 @@ type RBAServiceServer interface {
 	Predict(context.Context, *PredictRequest) (*PredictResponse, error)
 	LabelEvent(context.Context, *LabelRequest) (*LabelResponse, error)
 	ListLogins(context.Context, *ListLoginsRequest) (*ListLoginsResponse, error)
-	TriggerTrain(context.Context, *TrainRequest) (*TrainResponse, error)
-	GetTrainStatus(context.Context, *TrainStatusRequest) (*TrainStatusResponse, error)
-	ListJobs(context.Context, *ListJobsRequest) (*ListJobsResponse, error)
-	ReloadModel(context.Context, *ReloadRequest) (*ReloadResponse, error)
 	mustEmbedUnimplementedRBAServiceServer()
 }
 
@@ -164,18 +112,6 @@ func (UnimplementedRBAServiceServer) LabelEvent(context.Context, *LabelRequest) 
 }
 func (UnimplementedRBAServiceServer) ListLogins(context.Context, *ListLoginsRequest) (*ListLoginsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLogins not implemented")
-}
-func (UnimplementedRBAServiceServer) TriggerTrain(context.Context, *TrainRequest) (*TrainResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method TriggerTrain not implemented")
-}
-func (UnimplementedRBAServiceServer) GetTrainStatus(context.Context, *TrainStatusRequest) (*TrainStatusResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetTrainStatus not implemented")
-}
-func (UnimplementedRBAServiceServer) ListJobs(context.Context, *ListJobsRequest) (*ListJobsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListJobs not implemented")
-}
-func (UnimplementedRBAServiceServer) ReloadModel(context.Context, *ReloadRequest) (*ReloadResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReloadModel not implemented")
 }
 func (UnimplementedRBAServiceServer) mustEmbedUnimplementedRBAServiceServer() {}
 func (UnimplementedRBAServiceServer) testEmbeddedByValue()                    {}
@@ -270,78 +206,6 @@ func _RBAService_ListLogins_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RBAService_TriggerTrain_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(TrainRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RBAServiceServer).TriggerTrain(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RBAService_TriggerTrain_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RBAServiceServer).TriggerTrain(ctx, req.(*TrainRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RBAService_GetTrainStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(TrainStatusRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RBAServiceServer).GetTrainStatus(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RBAService_GetTrainStatus_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RBAServiceServer).GetTrainStatus(ctx, req.(*TrainStatusRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RBAService_ListJobs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListJobsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RBAServiceServer).ListJobs(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RBAService_ListJobs_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RBAServiceServer).ListJobs(ctx, req.(*ListJobsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RBAService_ReloadModel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReloadRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RBAServiceServer).ReloadModel(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RBAService_ReloadModel_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RBAServiceServer).ReloadModel(ctx, req.(*ReloadRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // RBAService_ServiceDesc is the grpc.ServiceDesc for RBAService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -364,22 +228,6 @@ var RBAService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListLogins",
 			Handler:    _RBAService_ListLogins_Handler,
-		},
-		{
-			MethodName: "TriggerTrain",
-			Handler:    _RBAService_TriggerTrain_Handler,
-		},
-		{
-			MethodName: "GetTrainStatus",
-			Handler:    _RBAService_GetTrainStatus_Handler,
-		},
-		{
-			MethodName: "ListJobs",
-			Handler:    _RBAService_ListJobs_Handler,
-		},
-		{
-			MethodName: "ReloadModel",
-			Handler:    _RBAService_ReloadModel_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
