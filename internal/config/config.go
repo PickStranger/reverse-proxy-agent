@@ -1,6 +1,9 @@
 package config
 
 import (
+	"errors"
+	"io/fs"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +16,7 @@ type Config struct {
 	TargetURL               string
 	RedisAddr               string
 	Port                    string
+	InternalAPIKey          string // SDK가 /internal/analyze 호출 시 보내는 공유 키
 	BlockThreshold          float64
 	BlacklistTTL            time.Duration // int → time.Duration으로 변경
 	WhitelistIPs            map[string]bool
@@ -31,7 +35,10 @@ type Config struct {
 }
 
 func Load() *Config {
-	godotenv.Load()
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		// err에는 .env 내용(비밀값)이 포함될 수 있어 출력하지 않는다.
+		log.Print("경고: .env 파싱 실패, 파일의 모든 설정이 무시됨 (모든 줄이 KEY=값 형식인지 확인)")
+	}
 
 	whitelistRaw := strings.Split(getEnv("WHITELIST_IPS", ""), ",")
 	whitelist := make(map[string]bool)
@@ -54,6 +61,9 @@ func Load() *Config {
 	}
 
 	cbThreshold, _ := strconv.Atoi(getEnv("CIRCUIT_BREAKER_THRESHOLD", "5"))
+	if cbThreshold <= 0 {
+		cbThreshold = 5
+	}
 	cbCooldown, err := time.ParseDuration(getEnv("CIRCUIT_BREAKER_COOLDOWN", "30s"))
 	if err != nil {
 		cbCooldown = 30 * time.Second
@@ -63,6 +73,7 @@ func Load() *Config {
 		TargetURL:               getEnv("TARGET_URL", "http://localhost:8080"),
 		RedisAddr:               getEnv("REDIS_ADDR", "localhost:6379"),
 		Port:                    getEnv("PORT", "9000"),
+		InternalAPIKey:          getEnv("INTERNAL_API_KEY", ""),
 		BlockThreshold:          blockThreshold,
 		BlacklistTTL:            time.Duration(blacklistTTL) * time.Second, // 변환
 		WhitelistIPs:            whitelist,
