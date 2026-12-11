@@ -21,7 +21,12 @@ VM의 `~/pickstranger`에서 쓰는 설정이다.
 4. [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite)(MMDB)를 `geoip/dbip-country-lite.mmdb`로 저장한다.
 5. `docker compose up -d`
 
-외부에는 80, 443만 연다. Redis(6379), AI(50051), Prometheus(9090), Grafana(3000)는 VM에서 열려 있으므로 Azure NSG에서 막아야 한다.
+외부에는 80, 443만 연다. Redis(6379), AI(50051), Prometheus(9090), Grafana(3000)는 VM 안에서만 접속된다. Grafana는 아래 명령을 실행해 둔 채 http://localhost:3000 으로 본다.
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 -i <SSH 키> <사용자@VM주소>
+```
+
 로그인 백엔드의 포트는 외부에 열지 않는다. 열리면 `X-Session-Token`을 위조할 수 있다.
 
 ## 백업
