@@ -1,0 +1,38 @@
+# 로그인 백엔드와 DB. 둘 다 외부에 열지 않는다(백엔드가 열리면 X-Session-Token을 위조할 수 있다).
+services:
+    mysql:
+      image: mysql:8.0
+      container_name: pickstranger-mysql
+      environment:
+        MYSQL_DATABASE: pickstranger
+        MYSQL_USER: pickstranger
+        MYSQL_PASSWORD: "${DB_PASSWORD:?}"
+        MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      volumes:
+        - mysql-data:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upickstranger -p$$MYSQL_PASSWORD"]
+        interval: 5s
+        retries: 30
+      restart: unless-stopped
+
+    demo-backend:
+      image: demo-backend:63bed54
+      container_name: pickstranger-demo-backend
+      environment:
+        DB_URL: "jdbc:mysql://mysql:3306/pickstranger"
+        DB_PASSWORD: "${DB_PASSWORD:?}"
+        GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:?}"
+        GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:?}"
+        TOTP_KEY: "${TOTP_KEY:?}"
+        INTERNAL_API_KEY: "${INTERNAL_API_KEY:?}"
+        REV_URL: "http://rev:9000"
+        BASE_URL: "https://${TLS_DOMAIN:-domain.invalid}"
+        COOKIE_SECURE: "true"
+      depends_on:
+        mysql:
+          condition: service_healthy
+      restart: unless-stopped
+
+volumes:
+  mysql-data:
