@@ -5,10 +5,13 @@ import (
 	"log"
 	"time"
 
+	"github.com/PickStranger/reverse-proxy-agent/internal/metrics"
 	rbapb "github.com/PickStranger/reverse-proxy-agent/pkg/gen/rba"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
 // GRPCAIClient는 실제 AI 이상탐지 gRPC 서버(rba.RBAService)와
@@ -45,6 +48,7 @@ func (g *GRPCAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 		ctx, cancel = context.WithTimeout(ctx, g.timeout)
 		defer cancel()
 	}
+	start := time.Now()
 	resp, err := g.client.Predict(ctx, &rbapb.PredictRequest{
 		UserId:         req.UserID,
 		Ip:             req.IP,
@@ -58,6 +62,13 @@ func (g *GRPCAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 		IsSuccess:      req.IsSuccess,
 		StoreEvent:     req.StoreEvent,
 	})
+	result := "success"
+	if status.Code(err) == codes.DeadlineExceeded {
+		result = "timeout"
+	} else if err != nil {
+		result = "error"
+	}
+	metrics.AIRequestDuration.WithLabelValues(result).Observe(time.Since(start).Seconds())
 	if err != nil {
 		return nil, err
 	}

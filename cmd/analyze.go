@@ -7,9 +7,11 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	aigrpc "github.com/PickStranger/reverse-proxy-agent/internal/grpc"
+	"github.com/PickStranger/reverse-proxy-agent/internal/metrics"
 	"github.com/PickStranger/reverse-proxy-agent/internal/middleware"
 	redisclient "github.com/PickStranger/reverse-proxy-agent/internal/redis"
 )
@@ -96,11 +98,13 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, apiKey string, t
 }
 
 func writeResult(w http.ResponseWriter, resp *aigrpc.PredictResult) {
+	action := actionFromResult(resp.IsAnomaly, resp.RiskScore)
+	metrics.RiskDecisionTotal.WithLabelValues(strings.ToLower(action)).Inc()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"risk_score": resp.RiskScore,
 		"is_anomaly": resp.IsAnomaly,
-		"action":     actionFromResult(resp.IsAnomaly, resp.RiskScore),
+		"action":     action,
 	})
 }
 

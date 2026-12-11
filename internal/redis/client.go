@@ -19,6 +19,10 @@ type Client struct {
 func NewClient(addr string) *Client {
 	rdb := redis.NewClient(&redis.Options{
 		Addr: addr,
+		// Redis가 멈춰도 요청이 오래 기다리지 않게 한다(Fail-Open).
+		DialTimeout:  200 * time.Millisecond,
+		ReadTimeout:  200 * time.Millisecond,
+		WriteTimeout: 200 * time.Millisecond,
 	})
 	return &Client{rdb: rdb}
 }
