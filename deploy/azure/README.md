@@ -7,6 +7,7 @@ VM의 `~/pickstranger`에서 쓰는 설정이다.
 | `docker-compose.yml` | rev, AI, Redis, 모니터링 |
 | `docker-compose.override.yml` | 로그인 백엔드, MySQL |
 | `docker-compose.https.yml` | rev를 HTTPS(80, 443)로 공개 |
+| `backup.sh`, `install-backup.sh` | 관리자 Mac에 자동 백업 설치 |
 | `grafana/` | Grafana 대시보드와 알림. Grafana 화면이 아니라 이 파일을 고친다 |
 
 ## 새 VM에 배포하기
@@ -22,3 +23,27 @@ VM의 `~/pickstranger`에서 쓰는 설정이다.
 
 외부에는 80, 443만 연다. Redis(6379), AI(50051), Prometheus(9090), Grafana(3000)는 VM에서 열려 있으므로 Azure NSG에서 막아야 한다.
 로그인 백엔드의 포트는 외부에 열지 않는다. 열리면 `X-Session-Token`을 위조할 수 있다.
+
+## 백업
+
+관리자의 Mac에서 하루 한 번 VM의 DB와 설정을 `~/PickStranger-backup`에 내려받아 최근 14개를 보관한다. 6시간마다 확인하므로 VM이나 Mac이 꺼져 있었어도 나중에 다시 시도한다.
+
+```bash
+./install-backup.sh <사용자@VM주소> <SSH 키의 전체 경로>   # 처음 한 번
+tail ~/PickStranger-backup/backup.log                      # 결과 확인
+```
+
+백업 파일에는 **비밀번호와 키(`.env`)가 들어 있다.** 다른 사람에게 보내거나 GitHub에 올리지 않는다.
+
+### 복구
+
+백업 파일을 VM의 `~/pickstranger`에서 풀고(`tar xzf`) 이미지를 준비한 뒤 실행한다. 지금 있는 데이터는 백업 시점의 것으로 바뀐다.
+
+```bash
+docker compose up -d
+docker compose stop demo-backend rba rba2
+docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -upickstranger pickstranger' < mysql.sql
+docker cp events.db pickstranger-ai:/app/data/events.db
+docker compose up -d && docker compose restart ai-lb
+rm mysql.sql events.db
+```
