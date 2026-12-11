@@ -1,6 +1,6 @@
 services:
     rba:
-      image: pickstranger-ai:da3dea0
+      image: pickstranger-ai:4065fe3
       container_name: pickstranger-ai
       ports:
         - "50051:50051"
@@ -16,7 +16,7 @@ services:
       restart: unless-stopped
 
     rba2:
-      image: pickstranger-ai:da3dea0
+      image: pickstranger-ai:4065fe3
       container_name: pickstranger-ai-2
       environment:
         GRPC_PORT: "50051"
