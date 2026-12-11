@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"log"
 	"net/http"
 	"strings"
 
 	"github.com/PickStranger/reverse-proxy-agent/internal/middleware"
 )
+
+//go:embed blocked.html
+var blockedPage []byte
 
 type proxyStore interface {
 	middleware.FingerprintStore
@@ -45,7 +49,10 @@ func proxyHandler(store proxyStore, proxy http.Handler, whitelist map[string]boo
 			log.Printf("Redis 오류: %v", err)
 		}
 		if blocked {
-			http.Error(w, "403 Forbidden", http.StatusForbidden)
+			// 차단 직후 백엔드의 안내 화면으로 가는 요청도 여기서 막히므로 rev가 직접 안내한다.
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusForbidden)
+			w.Write(blockedPage)
 			log.Printf("차단됨(블랙리스트): %s", fp.Hash)
 			return
 		}

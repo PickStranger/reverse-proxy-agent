@@ -146,6 +146,9 @@ func TestProxy(t *testing.T) {
 			if w.Code != tt.status {
 				t.Errorf("status = %d, want %d", w.Code, tt.status)
 			}
+			if html := strings.HasPrefix(w.Header().Get("Content-Type"), "text/html"); w.Code == 403 && (!html || !strings.Contains(w.Body.String(), "로그인이 차단되었습니다")) {
+				t.Errorf("차단 안내 화면이 아님: %q", w.Body)
+			}
 			if got == "forged" || (got != "") != tt.newToken {
 				t.Errorf("백엔드가 받은 토큰 = %q", got)
 			}
