@@ -7,6 +7,7 @@ VM의 `~/pickstranger`에서 쓰는 설정이다.
 | `docker-compose.yml` | rev, AI, Redis, 모니터링 |
 | `docker-compose.override.yml` | 로그인 백엔드, MySQL |
 | `docker-compose.https.yml` | rev를 HTTPS(80, 443)로 공개 |
+| `grafana/` | Grafana 대시보드와 알림. Grafana 화면이 아니라 이 파일을 고친다 |
 
 ## 새 VM에 배포하기
 

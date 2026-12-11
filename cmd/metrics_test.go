@@ -45,11 +45,16 @@ func TestRedisFailOpenIsCounted(t *testing.T) {
 }
 
 // 첫 판정 전에도 0으로 나와야 한다. 없다가 1로 나타나면 increase()가 첫 판정을 세지 못한다.
-func TestDecisionsStartAtZero(t *testing.T) {
-	values := metricValues(t, "rev_risk_decision_total")
-	for _, d := range []string{"allow", "challenge", "block"} {
-		if _, ok := values[d]; !ok {
-			t.Errorf("%s 값이 없음", d)
+func TestMetricsStartAtZero(t *testing.T) {
+	for name, labels := range map[string][]string{
+		"rev_risk_decision_total":      {"allow", "challenge", "block"},
+		"rev_ai_grpc_duration_seconds": {"success", "error", "timeout"},
+	} {
+		values := metricValues(t, name)
+		for _, l := range labels {
+			if _, ok := values[l]; !ok {
+				t.Errorf("%s: %s 값이 없음", name, l)
+			}
 		}
 	}
 }

@@ -70,8 +70,11 @@ var (
 )
 
 func init() {
-	// 처음부터 0으로 내보내야 Prometheus의 increase()가 첫 판정도 센다.
+	// 처음부터 0으로 내보내야 Prometheus의 increase()와 rate()가 첫 값도 센다.
 	for _, d := range []string{"allow", "challenge", "block"} {
 		RiskDecisionTotal.WithLabelValues(d)
+	}
+	for _, r := range []string{"success", "error", "timeout"} {
+		AIRequestDuration.WithLabelValues(r)
 	}
 }
