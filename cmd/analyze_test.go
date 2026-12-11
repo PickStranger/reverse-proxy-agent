@@ -129,7 +129,8 @@ func TestProxy(t *testing.T) {
 		{name: "정상", status: 200, newToken: true},
 		{name: "화이트리스트", store: fakeStore{blocked: true}, whitelist: map[string]bool{"192.0.2.1": true}, status: 200, newToken: true},
 		{name: "블랙리스트", store: fakeStore{blocked: true}, status: 403},
-		{name: "Redis 오류", store: fakeStore{err: errors.New("down")}, status: 200},
+		// 토큰이 없으면 SDK가 로그인을 차단하므로 Redis 장애 때도 붙여야 한다.
+		{name: "Redis 오류", store: fakeStore{err: errors.New("down")}, status: 200, newToken: true},
 		// Connection 헤더에 이름을 넣으면 ReverseProxy가 토큰을 지워 분석을 피할 수 있다.
 		{name: "토큰 제거 시도", connection: "X-Session-Token", status: 400},
 	}
