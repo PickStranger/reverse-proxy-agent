@@ -477,6 +477,194 @@ func (x *LabelResponse) GetLabeled() bool {
 	return false
 }
 
+type ListLoginsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListLoginsRequest) Reset() {
+	*x = ListLoginsRequest{}
+	mi := &file_proto_rba_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListLoginsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListLoginsRequest) ProtoMessage() {}
+
+func (x *ListLoginsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rba_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListLoginsRequest.ProtoReflect.Descriptor instead.
+func (*ListLoginsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListLoginsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type Login struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	LoginTimestamp string                 `protobuf:"bytes,1,opt,name=login_timestamp,json=loginTimestamp,proto3" json:"login_timestamp,omitempty"`
+	Country        string                 `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
+	OsName         string                 `protobuf:"bytes,3,opt,name=os_name,json=osName,proto3" json:"os_name,omitempty"`
+	BrowserName    string                 `protobuf:"bytes,4,opt,name=browser_name,json=browserName,proto3" json:"browser_name,omitempty"`
+	IsAnomaly      bool                   `protobuf:"varint,5,opt,name=is_anomaly,json=isAnomaly,proto3" json:"is_anomaly,omitempty"`
+	RiskScore      float32                `protobuf:"fixed32,6,opt,name=risk_score,json=riskScore,proto3" json:"risk_score,omitempty"`
+	Reasons        []string               `protobuf:"bytes,7,rep,name=reasons,proto3" json:"reasons,omitempty"`      // 걸린 규칙 이름 (src/detect/user_pattern.py의 POINTS)
+	Confirmed      bool                   `protobuf:"varint,8,opt,name=confirmed,proto3" json:"confirmed,omitempty"` // 2차 인증으로 본인 확인됨
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Login) Reset() {
+	*x = Login{}
+	mi := &file_proto_rba_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Login) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Login) ProtoMessage() {}
+
+func (x *Login) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rba_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Login.ProtoReflect.Descriptor instead.
+func (*Login) Descriptor() ([]byte, []int) {
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Login) GetLoginTimestamp() string {
+	if x != nil {
+		return x.LoginTimestamp
+	}
+	return ""
+}
+
+func (x *Login) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *Login) GetOsName() string {
+	if x != nil {
+		return x.OsName
+	}
+	return ""
+}
+
+func (x *Login) GetBrowserName() string {
+	if x != nil {
+		return x.BrowserName
+	}
+	return ""
+}
+
+func (x *Login) GetIsAnomaly() bool {
+	if x != nil {
+		return x.IsAnomaly
+	}
+	return false
+}
+
+func (x *Login) GetRiskScore() float32 {
+	if x != nil {
+		return x.RiskScore
+	}
+	return 0
+}
+
+func (x *Login) GetReasons() []string {
+	if x != nil {
+		return x.Reasons
+	}
+	return nil
+}
+
+func (x *Login) GetConfirmed() bool {
+	if x != nil {
+		return x.Confirmed
+	}
+	return false
+}
+
+type ListLoginsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Logins        []*Login               `protobuf:"bytes,1,rep,name=logins,proto3" json:"logins,omitempty"` // 최신순, 최대 10건
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListLoginsResponse) Reset() {
+	*x = ListLoginsResponse{}
+	mi := &file_proto_rba_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListLoginsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListLoginsResponse) ProtoMessage() {}
+
+func (x *ListLoginsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rba_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListLoginsResponse.ProtoReflect.Descriptor instead.
+func (*ListLoginsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ListLoginsResponse) GetLogins() []*Login {
+	if x != nil {
+		return x.Logins
+	}
+	return nil
+}
+
 type TrainRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StartDate     string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`                // ISO 8601 (선택)
@@ -489,7 +677,7 @@ type TrainRequest struct {
 
 func (x *TrainRequest) Reset() {
 	*x = TrainRequest{}
-	mi := &file_proto_rba_service_proto_msgTypes[6]
+	mi := &file_proto_rba_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +689,7 @@ func (x *TrainRequest) String() string {
 func (*TrainRequest) ProtoMessage() {}
 
 func (x *TrainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[6]
+	mi := &file_proto_rba_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +702,7 @@ func (x *TrainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrainRequest.ProtoReflect.Descriptor instead.
 func (*TrainRequest) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{6}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *TrainRequest) GetStartDate() string {
@@ -556,7 +744,7 @@ type TrainResponse struct {
 
 func (x *TrainResponse) Reset() {
 	*x = TrainResponse{}
-	mi := &file_proto_rba_service_proto_msgTypes[7]
+	mi := &file_proto_rba_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -568,7 +756,7 @@ func (x *TrainResponse) String() string {
 func (*TrainResponse) ProtoMessage() {}
 
 func (x *TrainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[7]
+	mi := &file_proto_rba_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -581,7 +769,7 @@ func (x *TrainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrainResponse.ProtoReflect.Descriptor instead.
 func (*TrainResponse) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{7}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TrainResponse) GetJobId() string {
@@ -614,7 +802,7 @@ type TrainStatusRequest struct {
 
 func (x *TrainStatusRequest) Reset() {
 	*x = TrainStatusRequest{}
-	mi := &file_proto_rba_service_proto_msgTypes[8]
+	mi := &file_proto_rba_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -626,7 +814,7 @@ func (x *TrainStatusRequest) String() string {
 func (*TrainStatusRequest) ProtoMessage() {}
 
 func (x *TrainStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[8]
+	mi := &file_proto_rba_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -639,7 +827,7 @@ func (x *TrainStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrainStatusRequest.ProtoReflect.Descriptor instead.
 func (*TrainStatusRequest) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{8}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TrainStatusRequest) GetJobId() string {
@@ -665,7 +853,7 @@ type TrainStatusResponse struct {
 
 func (x *TrainStatusResponse) Reset() {
 	*x = TrainStatusResponse{}
-	mi := &file_proto_rba_service_proto_msgTypes[9]
+	mi := &file_proto_rba_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -677,7 +865,7 @@ func (x *TrainStatusResponse) String() string {
 func (*TrainStatusResponse) ProtoMessage() {}
 
 func (x *TrainStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[9]
+	mi := &file_proto_rba_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -690,7 +878,7 @@ func (x *TrainStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrainStatusResponse.ProtoReflect.Descriptor instead.
 func (*TrainStatusResponse) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{9}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TrainStatusResponse) GetJobId() string {
@@ -757,7 +945,7 @@ type ListJobsRequest struct {
 
 func (x *ListJobsRequest) Reset() {
 	*x = ListJobsRequest{}
-	mi := &file_proto_rba_service_proto_msgTypes[10]
+	mi := &file_proto_rba_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -769,7 +957,7 @@ func (x *ListJobsRequest) String() string {
 func (*ListJobsRequest) ProtoMessage() {}
 
 func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[10]
+	mi := &file_proto_rba_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -782,7 +970,7 @@ func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobsRequest.ProtoReflect.Descriptor instead.
 func (*ListJobsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{10}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{13}
 }
 
 type JobSummary struct {
@@ -797,7 +985,7 @@ type JobSummary struct {
 
 func (x *JobSummary) Reset() {
 	*x = JobSummary{}
-	mi := &file_proto_rba_service_proto_msgTypes[11]
+	mi := &file_proto_rba_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -809,7 +997,7 @@ func (x *JobSummary) String() string {
 func (*JobSummary) ProtoMessage() {}
 
 func (x *JobSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[11]
+	mi := &file_proto_rba_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -822,7 +1010,7 @@ func (x *JobSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobSummary.ProtoReflect.Descriptor instead.
 func (*JobSummary) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{11}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *JobSummary) GetJobId() string {
@@ -862,7 +1050,7 @@ type ListJobsResponse struct {
 
 func (x *ListJobsResponse) Reset() {
 	*x = ListJobsResponse{}
-	mi := &file_proto_rba_service_proto_msgTypes[12]
+	mi := &file_proto_rba_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -874,7 +1062,7 @@ func (x *ListJobsResponse) String() string {
 func (*ListJobsResponse) ProtoMessage() {}
 
 func (x *ListJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[12]
+	mi := &file_proto_rba_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -887,7 +1075,7 @@ func (x *ListJobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobsResponse.ProtoReflect.Descriptor instead.
 func (*ListJobsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{12}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListJobsResponse) GetJobs() []*JobSummary {
@@ -906,7 +1094,7 @@ type ReloadRequest struct {
 
 func (x *ReloadRequest) Reset() {
 	*x = ReloadRequest{}
-	mi := &file_proto_rba_service_proto_msgTypes[13]
+	mi := &file_proto_rba_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -918,7 +1106,7 @@ func (x *ReloadRequest) String() string {
 func (*ReloadRequest) ProtoMessage() {}
 
 func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[13]
+	mi := &file_proto_rba_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -931,7 +1119,7 @@ func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadRequest.ProtoReflect.Descriptor instead.
 func (*ReloadRequest) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{13}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ReloadRequest) GetModelPath() string {
@@ -951,7 +1139,7 @@ type ReloadResponse struct {
 
 func (x *ReloadResponse) Reset() {
 	*x = ReloadResponse{}
-	mi := &file_proto_rba_service_proto_msgTypes[14]
+	mi := &file_proto_rba_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -963,7 +1151,7 @@ func (x *ReloadResponse) String() string {
 func (*ReloadResponse) ProtoMessage() {}
 
 func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rba_service_proto_msgTypes[14]
+	mi := &file_proto_rba_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -976,7 +1164,7 @@ func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadResponse.ProtoReflect.Descriptor instead.
 func (*ReloadResponse) Descriptor() ([]byte, []int) {
-	return file_proto_rba_service_proto_rawDescGZIP(), []int{14}
+	return file_proto_rba_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ReloadResponse) GetStatus() string {
@@ -1040,7 +1228,23 @@ const file_proto_rba_service_proto_rawDesc = "" +
 	"\x13is_account_takeover\x18\x03 \x01(\bR\x11isAccountTakeover\"D\n" +
 	"\rLabelResponse\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x05R\aeventId\x12\x18\n" +
-	"\alabeled\x18\x02 \x01(\bR\alabeled\"\x91\x01\n" +
+	"\alabeled\x18\x02 \x01(\bR\alabeled\",\n" +
+	"\x11ListLoginsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xfc\x01\n" +
+	"\x05Login\x12'\n" +
+	"\x0flogin_timestamp\x18\x01 \x01(\tR\x0eloginTimestamp\x12\x18\n" +
+	"\acountry\x18\x02 \x01(\tR\acountry\x12\x17\n" +
+	"\aos_name\x18\x03 \x01(\tR\x06osName\x12!\n" +
+	"\fbrowser_name\x18\x04 \x01(\tR\vbrowserName\x12\x1d\n" +
+	"\n" +
+	"is_anomaly\x18\x05 \x01(\bR\tisAnomaly\x12\x1d\n" +
+	"\n" +
+	"risk_score\x18\x06 \x01(\x02R\triskScore\x12\x18\n" +
+	"\areasons\x18\a \x03(\tR\areasons\x12\x1c\n" +
+	"\tconfirmed\x18\b \x01(\bR\tconfirmed\"8\n" +
+	"\x12ListLoginsResponse\x12\"\n" +
+	"\x06logins\x18\x01 \x03(\v2\n" +
+	".rba.LoginR\x06logins\"\x91\x01\n" +
 	"\fTrainRequest\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x01 \x01(\tR\tstartDate\x12\x19\n" +
@@ -1082,13 +1286,15 @@ const file_proto_rba_service_proto_rawDesc = "" +
 	"model_path\x18\x01 \x01(\tR\tmodelPath\"K\n" +
 	"\x0eReloadResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12!\n" +
-	"\factive_model\x18\x02 \x01(\tR\vactiveModel2\x97\x03\n" +
+	"\factive_model\x18\x02 \x01(\tR\vactiveModel2\xd6\x03\n" +
 	"\n" +
 	"RBAService\x121\n" +
 	"\x06Health\x12\x12.rba.HealthRequest\x1a\x13.rba.HealthResponse\x124\n" +
 	"\aPredict\x12\x13.rba.PredictRequest\x1a\x14.rba.PredictResponse\x123\n" +
 	"\n" +
-	"LabelEvent\x12\x11.rba.LabelRequest\x1a\x12.rba.LabelResponse\x125\n" +
+	"LabelEvent\x12\x11.rba.LabelRequest\x1a\x12.rba.LabelResponse\x12=\n" +
+	"\n" +
+	"ListLogins\x12\x16.rba.ListLoginsRequest\x1a\x17.rba.ListLoginsResponse\x125\n" +
 	"\fTriggerTrain\x12\x11.rba.TrainRequest\x1a\x12.rba.TrainResponse\x12C\n" +
 	"\x0eGetTrainStatus\x12\x17.rba.TrainStatusRequest\x1a\x18.rba.TrainStatusResponse\x127\n" +
 	"\bListJobs\x12\x14.rba.ListJobsRequest\x1a\x15.rba.ListJobsResponse\x126\n" +
@@ -1106,7 +1312,7 @@ func file_proto_rba_service_proto_rawDescGZIP() []byte {
 	return file_proto_rba_service_proto_rawDescData
 }
 
-var file_proto_rba_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_proto_rba_service_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_proto_rba_service_proto_goTypes = []any{
 	(*HealthRequest)(nil),       // 0: rba.HealthRequest
 	(*HealthResponse)(nil),      // 1: rba.HealthResponse
@@ -1114,37 +1320,43 @@ var file_proto_rba_service_proto_goTypes = []any{
 	(*PredictResponse)(nil),     // 3: rba.PredictResponse
 	(*LabelRequest)(nil),        // 4: rba.LabelRequest
 	(*LabelResponse)(nil),       // 5: rba.LabelResponse
-	(*TrainRequest)(nil),        // 6: rba.TrainRequest
-	(*TrainResponse)(nil),       // 7: rba.TrainResponse
-	(*TrainStatusRequest)(nil),  // 8: rba.TrainStatusRequest
-	(*TrainStatusResponse)(nil), // 9: rba.TrainStatusResponse
-	(*ListJobsRequest)(nil),     // 10: rba.ListJobsRequest
-	(*JobSummary)(nil),          // 11: rba.JobSummary
-	(*ListJobsResponse)(nil),    // 12: rba.ListJobsResponse
-	(*ReloadRequest)(nil),       // 13: rba.ReloadRequest
-	(*ReloadResponse)(nil),      // 14: rba.ReloadResponse
+	(*ListLoginsRequest)(nil),   // 6: rba.ListLoginsRequest
+	(*Login)(nil),               // 7: rba.Login
+	(*ListLoginsResponse)(nil),  // 8: rba.ListLoginsResponse
+	(*TrainRequest)(nil),        // 9: rba.TrainRequest
+	(*TrainResponse)(nil),       // 10: rba.TrainResponse
+	(*TrainStatusRequest)(nil),  // 11: rba.TrainStatusRequest
+	(*TrainStatusResponse)(nil), // 12: rba.TrainStatusResponse
+	(*ListJobsRequest)(nil),     // 13: rba.ListJobsRequest
+	(*JobSummary)(nil),          // 14: rba.JobSummary
+	(*ListJobsResponse)(nil),    // 15: rba.ListJobsResponse
+	(*ReloadRequest)(nil),       // 16: rba.ReloadRequest
+	(*ReloadResponse)(nil),      // 17: rba.ReloadResponse
 }
 var file_proto_rba_service_proto_depIdxs = []int32{
-	11, // 0: rba.ListJobsResponse.jobs:type_name -> rba.JobSummary
-	0,  // 1: rba.RBAService.Health:input_type -> rba.HealthRequest
-	2,  // 2: rba.RBAService.Predict:input_type -> rba.PredictRequest
-	4,  // 3: rba.RBAService.LabelEvent:input_type -> rba.LabelRequest
-	6,  // 4: rba.RBAService.TriggerTrain:input_type -> rba.TrainRequest
-	8,  // 5: rba.RBAService.GetTrainStatus:input_type -> rba.TrainStatusRequest
-	10, // 6: rba.RBAService.ListJobs:input_type -> rba.ListJobsRequest
-	13, // 7: rba.RBAService.ReloadModel:input_type -> rba.ReloadRequest
-	1,  // 8: rba.RBAService.Health:output_type -> rba.HealthResponse
-	3,  // 9: rba.RBAService.Predict:output_type -> rba.PredictResponse
-	5,  // 10: rba.RBAService.LabelEvent:output_type -> rba.LabelResponse
-	7,  // 11: rba.RBAService.TriggerTrain:output_type -> rba.TrainResponse
-	9,  // 12: rba.RBAService.GetTrainStatus:output_type -> rba.TrainStatusResponse
-	12, // 13: rba.RBAService.ListJobs:output_type -> rba.ListJobsResponse
-	14, // 14: rba.RBAService.ReloadModel:output_type -> rba.ReloadResponse
-	8,  // [8:15] is the sub-list for method output_type
-	1,  // [1:8] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	7,  // 0: rba.ListLoginsResponse.logins:type_name -> rba.Login
+	14, // 1: rba.ListJobsResponse.jobs:type_name -> rba.JobSummary
+	0,  // 2: rba.RBAService.Health:input_type -> rba.HealthRequest
+	2,  // 3: rba.RBAService.Predict:input_type -> rba.PredictRequest
+	4,  // 4: rba.RBAService.LabelEvent:input_type -> rba.LabelRequest
+	6,  // 5: rba.RBAService.ListLogins:input_type -> rba.ListLoginsRequest
+	9,  // 6: rba.RBAService.TriggerTrain:input_type -> rba.TrainRequest
+	11, // 7: rba.RBAService.GetTrainStatus:input_type -> rba.TrainStatusRequest
+	13, // 8: rba.RBAService.ListJobs:input_type -> rba.ListJobsRequest
+	16, // 9: rba.RBAService.ReloadModel:input_type -> rba.ReloadRequest
+	1,  // 10: rba.RBAService.Health:output_type -> rba.HealthResponse
+	3,  // 11: rba.RBAService.Predict:output_type -> rba.PredictResponse
+	5,  // 12: rba.RBAService.LabelEvent:output_type -> rba.LabelResponse
+	8,  // 13: rba.RBAService.ListLogins:output_type -> rba.ListLoginsResponse
+	10, // 14: rba.RBAService.TriggerTrain:output_type -> rba.TrainResponse
+	12, // 15: rba.RBAService.GetTrainStatus:output_type -> rba.TrainStatusResponse
+	15, // 16: rba.RBAService.ListJobs:output_type -> rba.ListJobsResponse
+	17, // 17: rba.RBAService.ReloadModel:output_type -> rba.ReloadResponse
+	10, // [10:18] is the sub-list for method output_type
+	2,  // [2:10] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_rba_service_proto_init() }
@@ -1158,7 +1370,7 @@ func file_proto_rba_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_rba_service_proto_rawDesc), len(file_proto_rba_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
