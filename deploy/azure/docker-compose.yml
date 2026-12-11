@@ -3,7 +3,7 @@ services:
       image: pickstranger-ai:2d7c1de
       container_name: pickstranger-ai
       ports:
-        - "50051:50051"
+        - "127.0.0.1:50051:50051"
       environment:
         GRPC_PORT: "50051"
         GRPC_MAX_WORKERS: "10"
@@ -49,7 +49,7 @@ services:
       image: redis:7-alpine
       container_name: pickstranger-redis
       ports:
-        - "6379:6379"
+        - "127.0.0.1:6379:6379"
       restart: unless-stopped
 
     dummy-backend:
@@ -91,7 +91,7 @@ services:
       image: prom/prometheus:latest
       container_name: pickstranger-prometheus
       ports:
-        - "9090:9090"
+        - "127.0.0.1:9090:9090"
       volumes:
         - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       restart: unless-stopped
@@ -100,7 +100,7 @@ services:
       image: grafana/grafana:latest
       container_name: pickstranger-grafana
       ports:
-        - "3000:3000"
+        - "127.0.0.1:3000:3000"
       environment:
         GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD 필요}"
         GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/etc/pickstranger/dashboards/pickstranger.json"
