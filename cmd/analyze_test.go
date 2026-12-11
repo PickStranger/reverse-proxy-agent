@@ -1,0 +1,136 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	aigrpc "github.com/PickStranger/reverse-proxy-agent/internal/grpc"
+	"github.com/PickStranger/reverse-proxy-agent/internal/middleware"
+	redisclient "github.com/PickStranger/reverse-proxy-agent/internal/redis"
+)
+
+type fakeStore struct {
+	err         error // 모든 호출이 반환할 오류
+	blocked     bool
+	blacklisted []string
+}
+
+func (s *fakeStore) StoreFingerprint(context.Context, string, interface{}, time.Duration) error {
+	return s.err
+}
+func (s *fakeStore) IsBlacklisted(context.Context, string) (bool, error) { return s.blocked, s.err }
+func (s *fakeStore) DeleteFingerprint(context.Context, string) error     { return s.err }
+func (s *fakeStore) AddBlacklist(_ context.Context, hash string, _ time.Duration) error {
+	s.blacklisted = append(s.blacklisted, hash)
+	return s.err
+}
+func (s *fakeStore) GetFingerprint(_ context.Context, token string, dest interface{}) error {
+	if s.err != nil {
+		return s.err
+	}
+	if token != "tok" {
+		return redisclient.ErrFingerprintNotFound
+	}
+	*dest.(*middleware.Fingerprint) = middleware.Fingerprint{IP: "1.2.3.4", Hash: "hash"}
+	return nil
+}
+
+type fakeAI struct {
+	calls   int
+	anomaly bool
+}
+
+func (a *fakeAI) Predict(context.Context, *aigrpc.PredictInput) (*aigrpc.PredictResult, error) {
+	a.calls++
+	return &aigrpc.PredictResult{IsAnomaly: a.anomaly, RiskScore: 0.1}, nil
+}
+
+func TestAnalyze(t *testing.T) {
+	const good = `{"session_token":"tok","user_id":"u"}`
+	tests := []struct {
+		name, method, key, body string
+		storeErr                error
+		anomaly                 bool
+		status                  int
+		action                  string
+		aiCalls, blacklisted    int
+	}{
+		{name: "키 없음", body: good, status: 401},
+		{name: "키 틀림", key: "wrong", body: good, status: 401},
+		{name: "GET", method: "GET", key: "secret", status: 405},
+		{name: "잘못된 JSON", key: "secret", body: `{`, status: 400},
+		{name: "없는 토큰", key: "secret", body: `{"session_token":"x","user_id":"u"}`, status: 401},
+		{name: "빈 user_id", key: "secret", body: `{"session_token":"tok"}`, status: 400},
+		{name: "큰 본문", key: "secret", body: `{"user_id":"` + strings.Repeat("a", 5000) + `"}`, status: 413},
+		{name: "Redis 오류", key: "secret", body: good, storeErr: errors.New("down"), status: 200, action: "ALLOW"},
+		{name: "정상", key: "secret", body: good, status: 200, action: "ALLOW", aiCalls: 1},
+		{name: "이상", key: "secret", body: good, anomaly: true, status: 200, action: "BLOCK", aiCalls: 1, blacklisted: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store, ai := &fakeStore{err: tt.storeErr}, &fakeAI{anomaly: tt.anomaly}
+			method := tt.method
+			if method == "" {
+				method = "POST"
+			}
+			req := httptest.NewRequest(method, "/internal/analyze", strings.NewReader(tt.body))
+			req.Header.Set("X-Internal-Key", tt.key)
+			w := httptest.NewRecorder()
+			analyzeHandler(store, ai, "secret", time.Hour).ServeHTTP(w, req)
+
+			if w.Code != tt.status {
+				t.Fatalf("status = %d, want %d", w.Code, tt.status)
+			}
+			var resp struct{ Action string }
+			json.Unmarshal(w.Body.Bytes(), &resp)
+			if resp.Action != tt.action {
+				t.Errorf("action = %q, want %q", resp.Action, tt.action)
+			}
+			if ai.calls != tt.aiCalls || len(store.blacklisted) != tt.blacklisted {
+				t.Errorf("AI 호출 %d회, 블랙리스트 %d회", ai.calls, len(store.blacklisted))
+			}
+		})
+	}
+}
+
+func TestProxy(t *testing.T) {
+	tests := []struct {
+		name       string
+		store      fakeStore
+		whitelist  map[string]bool
+		connection string
+		status     int
+		newToken   bool // 백엔드가 rev의 새 토큰을 받아야 하는가
+	}{
+		{name: "정상", status: 200, newToken: true},
+		{name: "화이트리스트", store: fakeStore{blocked: true}, whitelist: map[string]bool{"192.0.2.1": true}, status: 200, newToken: true},
+		{name: "블랙리스트", store: fakeStore{blocked: true}, status: 403},
+		{name: "Redis 오류", store: fakeStore{err: errors.New("down")}, status: 200},
+		// Connection 헤더에 이름을 넣으면 ReverseProxy가 토큰을 지워 분석을 피할 수 있다.
+		{name: "토큰 제거 시도", connection: "X-Session-Token", status: 400},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			backend := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Get("X-Session-Token") })
+			req := httptest.NewRequest("GET", "/", nil)
+			req.Header.Set("X-Session-Token", "forged")
+			req.Header.Set("Connection", tt.connection)
+			w := httptest.NewRecorder()
+			proxyHandler(&tt.store, backend, tt.whitelist).ServeHTTP(w, req)
+
+			if w.Code != tt.status {
+				t.Errorf("status = %d, want %d", w.Code, tt.status)
+			}
+			if got == "forged" || (got != "") != tt.newToken {
+				t.Errorf("백엔드가 받은 토큰 = %q", got)
+			}
+		})
+	}
+}

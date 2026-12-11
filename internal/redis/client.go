@@ -3,10 +3,14 @@ package redis
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
+
+// ErrFingerprintNotFound는 session_token이 없거나 만료됐을 때 반환된다.
+var ErrFingerprintNotFound = errors.New("fingerprint not found")
 
 type Client struct {
 	rdb *redis.Client
@@ -51,7 +55,7 @@ func (c *Client) StoreFingerprint(ctx context.Context, sessionToken string, data
 func (c *Client) GetFingerprint(ctx context.Context, sessionToken string, dest interface{}) error {
 	val, err := c.rdb.Get(ctx, "fp:"+sessionToken).Result()
 	if err == redis.Nil {
-		return nil
+		return ErrFingerprintNotFound
 	}
 	if err != nil {
 		return err
