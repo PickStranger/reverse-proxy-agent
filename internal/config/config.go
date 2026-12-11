@@ -16,6 +16,8 @@ type Config struct {
 	TargetURL               string
 	RedisAddr               string
 	Port                    string
+	TLSDomain               string // 설정하면 이 도메인의 HTTPS를 켠다
+	TLSCertDir              string // 발급받은 인증서를 보관할 폴더
 	InternalAPIKey          string // SDK가 /internal/analyze 호출 시 보내는 공유 키
 	BlockThreshold          float64
 	BlacklistTTL            time.Duration // int → time.Duration으로 변경
@@ -74,6 +76,8 @@ func Load() *Config {
 		TargetURL:               getEnv("TARGET_URL", "http://localhost:8080"),
 		RedisAddr:               getEnv("REDIS_ADDR", "localhost:6379"),
 		Port:                    getEnv("PORT", "9000"),
+		TLSDomain:               getEnv("TLS_DOMAIN", ""),
+		TLSCertDir:              getEnv("TLS_CERT_DIR", "/certs"),
 		InternalAPIKey:          getEnv("INTERNAL_API_KEY", ""),
 		BlockThreshold:          blockThreshold,
 		BlacklistTTL:            time.Duration(blacklistTTL) * time.Second, // 변환

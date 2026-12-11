@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"time"
 
 	"github.com/PickStranger/reverse-proxy-agent/internal/clientinfo"
 	"github.com/PickStranger/reverse-proxy-agent/internal/config"
@@ -58,7 +57,8 @@ func main() {
 	// ─── mux 생성 ─────────────────────────────────────────
 	mux := http.NewServeMux()
 
-	mux.Handle("/", proxyHandler(rc, proxy, cfg.WhitelistIPs))
+	public := proxyHandler(rc, proxy, cfg.WhitelistIPs)
+	mux.Handle("/", public)
 	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, clientinfo.OpenGeo(cfg.GeoIPDB).Country, cfg.InternalAPIKey, cfg.BlacklistTTL))
 	mux.Handle("/internal/confirm", confirmHandler(aiClient, cfg.InternalAPIKey))
 
@@ -68,16 +68,16 @@ func main() {
 	// ─── 메트릭 미들웨어 적용 후 서버 시작 ───────────────────
 	handler := middleware.MetricsMiddleware(mux)
 
-	srv := &http.Server{
-		Addr:    ":" + cfg.Port,
-		Handler: handler,
-		// 본문·응답 전체 시간은 제한하지 않는다(큰 파일, 스트리밍).
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       60 * time.Second,
+	// HTTPS를 켜면 cfg.Port는 내부용(분석 API, 메트릭)이므로 외부에 열지 않는다.
+	if cfg.TLSDomain != "" {
+		https, redirect := tlsServers(cfg.TLSDomain, cfg.TLSCertDir, middleware.MetricsMiddleware(public))
+		go func() { log.Fatal(https.ListenAndServeTLS("", "")) }()
+		go func() { log.Fatal(redirect.ListenAndServe()) }()
+		log.Printf("HTTPS 시작: https://%s (컨테이너 포트 8443, 8080)", cfg.TLSDomain)
 	}
 
 	log.Printf("리버스 프록시 시작 :%s", cfg.Port)
-	if err := srv.ListenAndServe(); err != nil {
+	if err := newServer(":"+cfg.Port, handler).ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }
