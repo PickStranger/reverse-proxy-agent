@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/PickStranger/reverse-proxy-agent/internal/clientinfo"
 	"github.com/PickStranger/reverse-proxy-agent/internal/config"
 	aigrpc "github.com/PickStranger/reverse-proxy-agent/internal/grpc"
 	"github.com/PickStranger/reverse-proxy-agent/internal/middleware"
@@ -58,7 +59,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.Handle("/", proxyHandler(rc, proxy, cfg.WhitelistIPs))
-	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, cfg.InternalAPIKey, cfg.BlacklistTTL))
+	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, clientinfo.OpenGeo(cfg.GeoIPDB).Country, cfg.InternalAPIKey, cfg.BlacklistTTL))
 
 	// ─── Prometheus 메트릭 엔드포인트 ───────────────────────
 	mux.Handle("/metrics", promhttp.Handler())

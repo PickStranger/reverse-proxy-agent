@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PickStranger/reverse-proxy-agent/internal/clientinfo"
 	aigrpc "github.com/PickStranger/reverse-proxy-agent/internal/grpc"
 	"github.com/PickStranger/reverse-proxy-agent/internal/metrics"
 	"github.com/PickStranger/reverse-proxy-agent/internal/middleware"
@@ -23,7 +24,7 @@ type fingerprintStore interface {
 }
 
 // analyzeHandler는 SDK가 로그인 성공 후 user_id + session_token을 보내는 엔드포인트다.
-func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, apiKey string, ttl time.Duration) http.Handler {
+func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, country func(ip string) string, apiKey string, ttl time.Duration) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -67,9 +68,14 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, apiKey string, t
 			return
 		}
 
+		device := clientinfo.ParseUserAgent(fp.UserAgent)
 		resp, err := ai.Predict(ctx, &aigrpc.PredictInput{
 			UserID:         req.UserID,
 			IP:             fp.IP,
+			Country:        country(fp.IP),
+			OSName:         device.OS,
+			BrowserName:    device.Browser,
+			DeviceType:     device.Type,
 			LoginTimestamp: time.Now().Format(time.RFC3339),
 			IsSuccess:      true,
 			StoreEvent:     true,

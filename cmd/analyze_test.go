@@ -37,17 +37,19 @@ func (s *fakeStore) GetFingerprint(_ context.Context, token string, dest interfa
 	if token != "tok" {
 		return redisclient.ErrFingerprintNotFound
 	}
-	*dest.(*middleware.Fingerprint) = middleware.Fingerprint{IP: "1.2.3.4", Hash: "hash"}
+	*dest.(*middleware.Fingerprint) = middleware.Fingerprint{IP: "1.2.3.4", Hash: "hash", UserAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0 Safari/537.36"}
 	return nil
 }
 
 type fakeAI struct {
 	calls   int
+	last    *aigrpc.PredictInput
 	anomaly bool
 }
 
-func (a *fakeAI) Predict(context.Context, *aigrpc.PredictInput) (*aigrpc.PredictResult, error) {
+func (a *fakeAI) Predict(_ context.Context, in *aigrpc.PredictInput) (*aigrpc.PredictResult, error) {
 	a.calls++
+	a.last = in
 	return &aigrpc.PredictResult{IsAnomaly: a.anomaly, RiskScore: 0.1}, nil
 }
 
@@ -82,7 +84,7 @@ func TestAnalyze(t *testing.T) {
 			req := httptest.NewRequest(method, "/internal/analyze", strings.NewReader(tt.body))
 			req.Header.Set("X-Internal-Key", tt.key)
 			w := httptest.NewRecorder()
-			analyzeHandler(store, ai, "secret", time.Hour).ServeHTTP(w, req)
+			analyzeHandler(store, ai, func(ip string) string { return "KR:" + ip }, "secret", time.Hour).ServeHTTP(w, req)
 
 			if w.Code != tt.status {
 				t.Fatalf("status = %d, want %d", w.Code, tt.status)
@@ -94,6 +96,9 @@ func TestAnalyze(t *testing.T) {
 			}
 			if ai.calls != tt.aiCalls || len(store.blacklisted) != tt.blacklisted {
 				t.Errorf("AI 호출 %d회, 블랙리스트 %d회", ai.calls, len(store.blacklisted))
+			}
+			if in := ai.last; in != nil && (in.Country != "KR:1.2.3.4" || in.OSName != "Windows" || in.BrowserName != "Chrome" || in.DeviceType != "desktop") {
+				t.Errorf("AI 입력 = %+v", in)
 			}
 		})
 	}

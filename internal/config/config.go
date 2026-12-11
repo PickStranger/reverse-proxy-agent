@@ -27,6 +27,7 @@ type Config struct {
 	// ─── AI gRPC 연동 ───────────────────────────────
 	UseMockAI  bool   // true면 Mock, false면 실제 gRPC 서버 호출
 	AIGrpcAddr string // AI 이상탐지 gRPC 서버 주소 (host:port)
+	GeoIPDB    string // 국가 판별용 .mmdb 경로 (비어 있으면 국가 기반 탐지 꺼짐)
 	AIGrpcTLS  bool   // AI gRPC 연결에 TLS 사용 여부
 
 	// ─── 서비스앱(백엔드) HTTPS 연동 ─────────────────
@@ -83,6 +84,7 @@ func Load() *Config {
 
 		UseMockAI:  getEnvBool("USE_MOCK_AI", false),
 		AIGrpcAddr: getEnv("AI_GRPC_ADDR", "localhost:50051"),
+		GeoIPDB:    getEnv("GEOIP_DB", ""),
 		AIGrpcTLS:  getEnvBool("AI_GRPC_TLS", false),
 
 		TargetInsecureSkipVerify: getEnvBool("TARGET_INSECURE_SKIP_VERIFY", false),
