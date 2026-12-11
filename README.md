@@ -26,7 +26,7 @@ Prometheus (5초마다 rev의 /metrics 수집) ──▶ Grafana
 ```
 
 - **SDK:** [PickStranger-SDK](https://github.com/PickStranger/PickStranger-SDK)
-- **AI 서버:** [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI/tree/feature/pattern-model)
+- **AI 서버:** [PickStranger_AI](https://github.com/PickStranger/PickStranger_AI)
 
 ## 요청 흐름
 
@@ -79,7 +79,7 @@ AI 서버가 사용자의 과거 로그인과 비교해 점수(0~100)를 매깁�
 | 국가와 기기를 맞춘 공격 | 0% | 0% |
 | 실제 계정 탈취 | 45건 중 34건 | 45건 중 34건 |
 
-실제 계정 탈취를 뺀 공격은 실제 공격 IP의 로그인으로 만든 가정입니다. 평가 방법과 한계는 [AI 저장소의 평가 문서](https://github.com/Samoyed-02/PickStranger_AI/blob/feature/pattern-model/eval/README.md)에 있습니다.
+실제 계정 탈취를 뺀 공격은 실제 공격 IP의 로그인으로 만든 가정입니다. 평가 방법과 한계는 [AI 저장소의 평가 문서](https://github.com/PickStranger/PickStranger_AI/blob/master/eval/README.md)에 있습니다.
 
 ## 내부 API
 
