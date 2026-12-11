@@ -105,6 +105,9 @@ AI 서버가 사용자의 과거 로그인과 비교해 점수(0~100)를 매깁�
 **핑거프린팅 프록시**
 핑거프린트를 Redis에 저장하고 세션 토큰으로 로그인과 연결합니다. 토큰은 60초 동안 한 번만 쓸 수 있고, 클라이언트가 직접 보낸 `X-Session-Token`은 지워서 위조를 막습니다.
 
+**세션 탈취 탐지**
+`SESSION_COOKIE`에 백엔드의 세션 쿠키 이름을 설정하면, 쿠키를 발급받은 브라우저(User-Agent)와 국가를 기억합니다. 같은 쿠키가 다른 브라우저나 국가에서 오면 막고 그 세션을 끊어, 양쪽 모두 다시 로그인하게 합니다. IP만 바뀐 것은 허용하므로, 같은 국가에서 User-Agent까지 흉내 낸 공격은 막지 못합니다.
+
 **HTTPS 자동 인증서**
 `TLS_DOMAIN`을 설정하면 Let's Encrypt 인증서를 자동으로 발급하고 갱신합니다. 앞단에 Nginx를 두면 접속자 IP가 모두 Nginx로 보이므로 rev가 직접 HTTPS를 처리합니다.
 
@@ -124,6 +127,7 @@ AI 서버 호출이 연속 5회 실패하면 30초간 호출을 건너뛰고 ALL
 | `rev_ai_grpc_duration_seconds` | AI 서버 호출 시간 |
 | `rev_in_flight_requests` | 처리 중인 요청 수 |
 | `rev_risk_decision_total` | 판정 결과별 횟수 |
+| `rev_session_hijack_total` | 세션 탈취로 의심해 막은 요청 수 |
 | `rev_ai_failopen_total` | AI나 Redis 장애로 판정 없이 허용한 횟수 |
 | `rev_circuit_breaker_open` | Circuit Breaker 상태 (1이면 열림) |
 
@@ -179,6 +183,7 @@ k6 run -e BASE_URL=http://localhost:9000 -e INTERNAL_API_KEY=<키> rev_analyze_l
 | `PRESERVE_HOST_HEADER` | `false` | `true`면 원본 Host 헤더를 백엔드에 전달 |
 | `TARGET_INSECURE_SKIP_VERIFY` | `false` | `true`면 백엔드의 TLS 인증서를 검증하지 않음 |
 | `WHITELIST_IPS` | | 블랙리스트를 적용하지 않을 IP (쉼표로 구분) |
+| `SESSION_COOKIE` | | 백엔드의 세션 쿠키 이름 (Spring Boot는 `JSESSIONID`). 비우면 세션 탈취 탐지가 꺼짐 |
 | `BLACKLIST_TTL` | `3600` | 블랙리스트 유지 시간 (초) |
 | `GEOIP_DB` | | 국가 판별용 `.mmdb` 경로. 비우면 국가 기반 탐지가 꺼짐 |
 | `USE_MOCK_AI` | `false` | `true`면 실제 AI 서버 대신 Mock 사용 |
@@ -199,6 +204,8 @@ reverse-proxy-agent/
 │   ├── analyze.go               # /internal/analyze
 │   ├── confirm.go               # /internal/confirm
 │   ├── logins.go                # /internal/logins
+│   ├── session.go               # 세션 탈취 탐지
+│   ├── session.html             # 다시 로그인 안내 화면
 │   ├── tls.go                   # HTTPS, 자동 인증서
 │   └── blocked.html             # 차단 안내 화면
 ├── internal/

@@ -33,8 +33,9 @@ type Config struct {
 	AIGrpcTLS  bool   // AI gRPC 연결에 TLS 사용 여부
 
 	// ─── 서비스앱(백엔드) HTTPS 연동 ─────────────────
-	TargetInsecureSkipVerify bool // self-signed 인증서 등 TLS 검증 skip
-	PreserveHostHeader       bool // true면 원본 Host 유지, false면 타깃 Host로 재작성
+	TargetInsecureSkipVerify bool   // self-signed 인증서 등 TLS 검증 skip
+	SessionCookie            string // 백엔드의 세션 쿠키 이름 (비어 있으면 세션 탈취 탐지 꺼짐)
+	PreserveHostHeader       bool   // true면 원본 Host 유지, false면 타깃 Host로 재작성
 }
 
 func Load() *Config {
@@ -92,6 +93,7 @@ func Load() *Config {
 		AIGrpcTLS:  getEnvBool("AI_GRPC_TLS", false),
 
 		TargetInsecureSkipVerify: getEnvBool("TARGET_INSECURE_SKIP_VERIFY", false),
+		SessionCookie:            getEnv("SESSION_COOKIE", ""),
 		PreserveHostHeader:       getEnvBool("PRESERVE_HOST_HEADER", false),
 	}
 }

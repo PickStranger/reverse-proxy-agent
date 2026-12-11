@@ -8,6 +8,7 @@ services:
       environment:
         TARGET_URL: "http://demo-backend:8080"
         PRESERVE_HOST_HEADER: "true"
+        SESSION_COOKIE: "JSESSIONID"
         TLS_DOMAIN: "${TLS_DOMAIN:?}"
       volumes:
         - rev-certs:/certs

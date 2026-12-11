@@ -68,3 +68,24 @@ groups:
               expression: A
               conditions:
                 - evaluator: {type: lt, params: [1]}
+      - uid: session-hijack
+        title: 세션 탈취 의심
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: 최근 5분 안에 다른 기기나 국가에서 같은 로그인을 사용하려는 시도를 막았습니다.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'increase(rev_session_hijack_total[5m])'}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}

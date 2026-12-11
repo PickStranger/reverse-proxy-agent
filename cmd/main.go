@@ -57,9 +57,12 @@ func main() {
 	// ─── mux 생성 ─────────────────────────────────────────
 	mux := http.NewServeMux()
 
-	public := proxyHandler(rc, proxy, cfg.WhitelistIPs)
+	country := clientinfo.OpenGeo(cfg.GeoIPDB).Country
+	guard := &sessionGuard{store: rc, cookie: cfg.SessionCookie, country: country}
+	proxy.ModifyResponse = guard.bind
+	public := proxyHandler(rc, proxy, cfg.WhitelistIPs, guard)
 	mux.Handle("/", public)
-	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, clientinfo.OpenGeo(cfg.GeoIPDB).Country, cfg.InternalAPIKey, cfg.BlacklistTTL))
+	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, country, cfg.InternalAPIKey, cfg.BlacklistTTL))
 	mux.Handle("/internal/confirm", confirmHandler(aiClient, cfg.InternalAPIKey))
 	mux.Handle("/internal/logins", loginsHandler(aiClient, cfg.InternalAPIKey))
 

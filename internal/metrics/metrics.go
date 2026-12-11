@@ -69,6 +69,14 @@ var (
 	)
 )
 
+// 다른 기기나 국가에서 같은 세션 쿠키를 써서 막은 요청 수
+var SessionHijackTotal = promauto.NewCounter(
+	prometheus.CounterOpts{
+		Name: "rev_session_hijack_total",
+		Help: "Total number of requests blocked because a session cookie was used from another device or country",
+	},
+)
+
 func init() {
 	// 처음부터 0으로 내보내야 Prometheus의 increase()와 rate()가 첫 값도 센다.
 	for _, d := range []string{"allow", "challenge", "block"} {
