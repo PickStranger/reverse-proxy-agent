@@ -76,7 +76,7 @@ services:
         INTERNAL_API_KEY: "${INTERNAL_API_KEY:?.env에 INTERNAL_API_KEY 필요}"
         REDIS_ADDR: "redis:6379"
         BLOCK_THRESHOLD: "0.8"
-        BLACKLIST_TTL: "3600"
+        BLACKLIST_TTL: "300"
         AI_TIMEOUT: "5s"
         CIRCUIT_BREAKER_THRESHOLD: "5"
       depends_on:
