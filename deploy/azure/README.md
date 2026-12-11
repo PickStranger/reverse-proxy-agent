@@ -14,7 +14,7 @@ VM의 `~/pickstranger`에서 쓰는 설정이다.
 2. 이 폴더를 `~/pickstranger`로 복사하고, `.env.example`을 `.env`로 복사해 채운 뒤 `chmod 600 .env`를 실행한다.
 3. VM에서 이미지를 만든다. 레지스트리에 없는 이미지라 `docker compose pull`로는 받을 수 없다. 태그는 커밋 번호다.
    - `pickstranger-rev`: 이 저장소
-   - `pickstranger-ai`: [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI) `feature/user-pattern`
+   - `pickstranger-ai`: [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI) `feature/pattern-model`
    - `demo-backend`: `./gradlew bootJar` 후 demo-backend 저장소
 4. [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite)(MMDB)를 `geoip/dbip-country-lite.mmdb`로 저장한다.
 5. `docker compose up -d`

@@ -26,7 +26,7 @@ Prometheus (5초마다 rev의 /metrics 수집) ──▶ Grafana
 ```
 
 - **SDK:** [PickStranger-SDK](https://github.com/PickStranger/PickStranger-SDK)
-- **AI 서버:** [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI/tree/feature/user-pattern)
+- **AI 서버:** [PickStranger_AI](https://github.com/Samoyed-02/PickStranger_AI/tree/feature/pattern-model)
 
 ## 요청 흐름
 
@@ -49,7 +49,15 @@ Prometheus (5초마다 rev의 /metrics 수집) ──▶ Grafana
 
 ## 위험도 판정
 
-AI 서버가 사용자의 과거 로그인과 비교해 점수를 매깁니다. 비교에는 정상으로 확인된 로그인이 3번 이상 필요합니다.
+AI 서버가 사용자의 과거 로그인과 비교해 점수(0~100)를 매깁니다. 정상으로 확인된 로그인이 3번 미만이면 판정하지 않고 허용합니다. rev의 API는 이 점수를 0.0~1.0으로 응답합니다.
+
+| 판정 | 기준 |
+|---|---|
+| **BLOCK** (70점 이상) | 아래 규칙의 합계가 70점 이상 |
+| **CHALLENGE** (40점 이상) | XGBoost 모델이 평소와 다르다고 판단 |
+| **ALLOW** | 나머지 |
+
+**차단 규칙**
 
 | 조건 | 점수 |
 |---|---|
@@ -58,7 +66,20 @@ AI 서버가 사용자의 과거 로그인과 비교해 점수를 매깁니다. 
 | 3시간 안에 다른 국가로 이동 | 30 |
 | 평소와 다른 시간대 (기록 10번 이상부터) | 10 |
 
-합계가 **40점 이상이면 CHALLENGE, 70점 이상이면 BLOCK**입니다. rev의 API는 이 점수를 0.0~1.0으로 응답합니다.
+**XGBoost 모델**
+공개 데이터셋 [Login Data Set for Risk-Based Authentication](https://doi.org/10.5281/zenodo.6782156)(CC BY 4.0)으로 학습했습니다. 국가나 기기의 이름 대신 같은 기기·국가·IP로 로그인한 비율처럼 평소와 얼마나 다른지를 나타내는 값 14개를 입력으로 씁니다.
+
+**탐지 성능** (학습에 쓰지 않은 사용자 20,021명)
+
+| 2차 인증을 요구하거나 차단한 비율 | 규칙만 사용 | XGBoost + 차단 규칙 (현재) |
+|---|---|---|
+| 정상 로그인 (낮을수록 좋음) | 22.6% | 20.0% |
+| 무작위 공격 | 97.2% | 97.0% |
+| 국가를 맞춘 공격 | 84.7% | 82.8% |
+| 국가와 기기를 맞춘 공격 | 0% | 0% |
+| 실제 계정 탈취 | 45건 중 34건 | 45건 중 34건 |
+
+실제 계정 탈취를 뺀 공격은 실제 공격 IP의 로그인으로 만든 가정입니다. 평가 방법과 한계는 [AI 저장소의 평가 문서](https://github.com/Samoyed-02/PickStranger_AI/blob/feature/pattern-model/eval/README.md)에 있습니다.
 
 ## 내부 API
 
@@ -197,7 +218,7 @@ reverse-proxy-agent/
 └── rev_analyze_load_test.js     # k6: 위험도 판정 부하 테스트
 ```
 
-## 성능 검증 결과
+## 처리 성능 검증 결과
 
 > 위험도 판정 방식을 바꾸고 HTTPS를 적용하기 전 버전에서 측정한 결과입니다.
 
