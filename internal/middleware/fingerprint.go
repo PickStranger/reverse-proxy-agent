@@ -45,9 +45,6 @@ func ExtractAndStoreFingerprint(r *http.Request, store FingerprintStore) (Finger
 	// 3. Redis에 임시 저장 (TTL 60초)
 	ctx := context.Background()
 	err = store.StoreFingerprint(ctx, sessionToken, fp, 60*time.Second)
-	if err != nil {
-		return fp, "", err
-	}
-
-	return fp, sessionToken, nil
+	// 저장에 실패해도 토큰은 돌려준다. 분석 요청이 와야 Fail-Open으로 허용할 수 있다.
+	return fp, sessionToken, err
 }

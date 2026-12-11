@@ -30,13 +30,12 @@ func proxyHandler(store proxyStore, proxy http.Handler, whitelist map[string]boo
 		}
 
 		fp, sessionToken, err := middleware.ExtractAndStoreFingerprint(r, store)
+		r.Header.Set("X-Session-Token", sessionToken)
 		if err != nil {
 			log.Printf("fingerprint 저장 실패: %v", err)
 			proxy.ServeHTTP(w, r)
 			return
 		}
-
-		r.Header.Set("X-Session-Token", sessionToken)
 
 		if whitelist[fp.IP] {
 			log.Printf("화이트리스트 통과: %s", fp.IP)
