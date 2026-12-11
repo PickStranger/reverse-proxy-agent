@@ -22,6 +22,7 @@ const (
 	RBAService_Health_FullMethodName         = "/rba.RBAService/Health"
 	RBAService_Predict_FullMethodName        = "/rba.RBAService/Predict"
 	RBAService_LabelEvent_FullMethodName     = "/rba.RBAService/LabelEvent"
+	RBAService_ListLogins_FullMethodName     = "/rba.RBAService/ListLogins"
 	RBAService_TriggerTrain_FullMethodName   = "/rba.RBAService/TriggerTrain"
 	RBAService_GetTrainStatus_FullMethodName = "/rba.RBAService/GetTrainStatus"
 	RBAService_ListJobs_FullMethodName       = "/rba.RBAService/ListJobs"
@@ -35,6 +36,7 @@ type RBAServiceClient interface {
 	Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error)
 	Predict(ctx context.Context, in *PredictRequest, opts ...grpc.CallOption) (*PredictResponse, error)
 	LabelEvent(ctx context.Context, in *LabelRequest, opts ...grpc.CallOption) (*LabelResponse, error)
+	ListLogins(ctx context.Context, in *ListLoginsRequest, opts ...grpc.CallOption) (*ListLoginsResponse, error)
 	TriggerTrain(ctx context.Context, in *TrainRequest, opts ...grpc.CallOption) (*TrainResponse, error)
 	GetTrainStatus(ctx context.Context, in *TrainStatusRequest, opts ...grpc.CallOption) (*TrainStatusResponse, error)
 	ListJobs(ctx context.Context, in *ListJobsRequest, opts ...grpc.CallOption) (*ListJobsResponse, error)
@@ -73,6 +75,16 @@ func (c *rBAServiceClient) LabelEvent(ctx context.Context, in *LabelRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LabelResponse)
 	err := c.cc.Invoke(ctx, RBAService_LabelEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rBAServiceClient) ListLogins(ctx context.Context, in *ListLoginsRequest, opts ...grpc.CallOption) (*ListLoginsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListLoginsResponse)
+	err := c.cc.Invoke(ctx, RBAService_ListLogins_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -126,6 +138,7 @@ type RBAServiceServer interface {
 	Health(context.Context, *HealthRequest) (*HealthResponse, error)
 	Predict(context.Context, *PredictRequest) (*PredictResponse, error)
 	LabelEvent(context.Context, *LabelRequest) (*LabelResponse, error)
+	ListLogins(context.Context, *ListLoginsRequest) (*ListLoginsResponse, error)
 	TriggerTrain(context.Context, *TrainRequest) (*TrainResponse, error)
 	GetTrainStatus(context.Context, *TrainStatusRequest) (*TrainStatusResponse, error)
 	ListJobs(context.Context, *ListJobsRequest) (*ListJobsResponse, error)
@@ -148,6 +161,9 @@ func (UnimplementedRBAServiceServer) Predict(context.Context, *PredictRequest) (
 }
 func (UnimplementedRBAServiceServer) LabelEvent(context.Context, *LabelRequest) (*LabelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LabelEvent not implemented")
+}
+func (UnimplementedRBAServiceServer) ListLogins(context.Context, *ListLoginsRequest) (*ListLoginsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListLogins not implemented")
 }
 func (UnimplementedRBAServiceServer) TriggerTrain(context.Context, *TrainRequest) (*TrainResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TriggerTrain not implemented")
@@ -232,6 +248,24 @@ func _RBAService_LabelEvent_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(RBAServiceServer).LabelEvent(ctx, req.(*LabelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RBAService_ListLogins_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListLoginsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RBAServiceServer).ListLogins(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RBAService_ListLogins_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RBAServiceServer).ListLogins(ctx, req.(*ListLoginsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -326,6 +360,10 @@ var RBAService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LabelEvent",
 			Handler:    _RBAService_LabelEvent_Handler,
+		},
+		{
+			MethodName: "ListLogins",
+			Handler:    _RBAService_ListLogins_Handler,
 		},
 		{
 			MethodName: "TriggerTrain",

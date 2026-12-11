@@ -89,6 +89,26 @@ func (g *GRPCAIClient) ConfirmLogin(ctx context.Context, eventID int32) error {
 	return err
 }
 
+func (g *GRPCAIClient) RecentLogins(ctx context.Context, userID string) ([]Login, error) {
+	if g.timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, g.timeout)
+		defer cancel()
+	}
+	resp, err := g.client.ListLogins(ctx, &rbapb.ListLoginsRequest{UserId: userID})
+	if err != nil {
+		return nil, err
+	}
+	var logins []Login
+	for _, l := range resp.GetLogins() {
+		logins = append(logins, Login{
+			Time: l.GetLoginTimestamp(), Country: l.GetCountry(), OS: l.GetOsName(), Browser: l.GetBrowserName(),
+			IsAnomaly: l.GetIsAnomaly(), RiskScore: l.GetRiskScore() / 100, Reasons: l.GetReasons(), Confirmed: l.GetConfirmed(),
+		})
+	}
+	return logins, nil
+}
+
 // Close는 gRPC 연결을 닫는다. main에서 defer로 호출.
 func (g *GRPCAIClient) Close() error {
 	return g.conn.Close()

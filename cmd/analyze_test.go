@@ -47,6 +47,14 @@ type fakeAI struct {
 	anomaly    bool
 	confirmed  []int32
 	confirmErr error
+	logins     []aigrpc.Login
+	loginsErr  error
+	askedUser  string
+}
+
+func (a *fakeAI) RecentLogins(_ context.Context, userID string) ([]aigrpc.Login, error) {
+	a.askedUser = userID
+	return a.logins, a.loginsErr
 }
 
 func (a *fakeAI) ConfirmLogin(_ context.Context, id int32) error {
@@ -203,6 +211,49 @@ func TestConfirm(t *testing.T) {
 			}
 			if len(ai.confirmed) != tt.confirmed || (tt.confirmed == 1 && ai.confirmed[0] != 7) {
 				t.Errorf("confirmed = %v", ai.confirmed)
+			}
+		})
+	}
+}
+
+func TestLogins(t *testing.T) {
+	logins := []aigrpc.Login{
+		{Time: "2026-12-11T04:00:00Z", Country: "US", OS: "Linux", Browser: "Chrome", IsAnomaly: true, RiskScore: 0.85, Reasons: []string{"new_country"}},
+		{RiskScore: 0.4, Confirmed: true},
+	}
+	const want = `{"logins":[` +
+		`{"time":"2026-12-11T04:00:00Z","country":"US","os":"Linux","browser":"Chrome","action":"BLOCK","risk_score":0.85,"reasons":["new_country"],"confirmed":false},` +
+		`{"time":"","country":"","os":"","browser":"","action":"CHALLENGE","risk_score":0.4,"reasons":[],"confirmed":true}]}`
+	tests := []struct {
+		name, method, key, body string
+		logins                  []aigrpc.Login
+		aiErr                   error
+		status                  int
+		want                    string
+	}{
+		{name: "키 없음", body: `{"user_id":"u"}`, status: 401},
+		{name: "GET", method: "GET", key: "secret", status: 405},
+		{name: "빈 user_id", key: "secret", body: `{}`, status: 400},
+		{name: "AI 오류", key: "secret", body: `{"user_id":"u"}`, aiErr: errors.New("down"), status: 502},
+		{name: "기록 없음", key: "secret", body: `{"user_id":"u"}`, status: 200, want: `{"logins":[]}`},
+		{name: "정상", key: "secret", body: `{"user_id":"u"}`, logins: logins, status: 200, want: want},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ai := &fakeAI{logins: tt.logins, loginsErr: tt.aiErr}
+			method := tt.method
+			if method == "" {
+				method = "POST"
+			}
+			req := httptest.NewRequest(method, "/internal/logins", strings.NewReader(tt.body))
+			req.Header.Set("X-Internal-Key", tt.key)
+			w := httptest.NewRecorder()
+			loginsHandler(ai, "secret").ServeHTTP(w, req)
+			if w.Code != tt.status {
+				t.Fatalf("status = %d, want %d", w.Code, tt.status)
+			}
+			if got := strings.TrimSpace(w.Body.String()); tt.want != "" && (got != tt.want || ai.askedUser != "u") {
+				t.Errorf("user=%q\n got %s\nwant %s", ai.askedUser, got, tt.want)
 			}
 		})
 	}

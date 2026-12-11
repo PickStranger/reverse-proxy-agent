@@ -17,6 +17,17 @@ type AIClient interface {
 	Predict(ctx context.Context, req *PredictInput) (*PredictResult, error)
 	// ConfirmLogin은 본인 로그인으로 확인됐음을 AI에 알려 평소 패턴으로 학습시킨다.
 	ConfirmLogin(ctx context.Context, eventID int32) error
+	// RecentLogins는 사용자의 최근 로그인을 최신순으로 반환한다.
+	RecentLogins(ctx context.Context, userID string) ([]Login, error)
+}
+
+// Login은 지난 로그인 한 건과 그 판정이다.
+type Login struct {
+	Time, Country, OS, Browser string
+	IsAnomaly                  bool
+	RiskScore                  float32
+	Reasons                    []string // 걸린 규칙의 이름
+	Confirmed                  bool     // 2차 인증으로 본인 확인됨
 }
 
 // PredictInput은 rev가 수집 가능한 데이터를 담는 요청 구조체
@@ -60,3 +71,5 @@ func (m *MockAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 }
 
 func (m *MockAIClient) ConfirmLogin(context.Context, int32) error { return nil }
+
+func (m *MockAIClient) RecentLogins(context.Context, string) ([]Login, error) { return nil, nil }

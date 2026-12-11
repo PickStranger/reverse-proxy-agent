@@ -56,6 +56,27 @@ message LabelResponse {
   bool  labeled  = 2;
 }
 
+// ────────────────────────── Login History ───────────────────
+
+message ListLoginsRequest {
+  string user_id = 1;
+}
+
+message Login {
+  string login_timestamp   = 1;
+  string country           = 2;
+  string os_name           = 3;
+  string browser_name      = 4;
+  bool   is_anomaly        = 5;
+  float  risk_score        = 6;
+  repeated string reasons  = 7;  // 걸린 규칙 이름 (src/detect/user_pattern.py의 POINTS)
+  bool   confirmed         = 8;  // 2차 인증으로 본인 확인됨
+}
+
+message ListLoginsResponse {
+  repeated Login logins = 1;  // 최신순, 최대 10건
+}
+
 // ────────────────────────── Train ───────────────────────────
 
 message TrainRequest {
@@ -116,6 +137,7 @@ service RBAService {
   rpc Health          (HealthRequest)      returns (HealthResponse);
   rpc Predict         (PredictRequest)     returns (PredictResponse);
   rpc LabelEvent      (LabelRequest)       returns (LabelResponse);
+  rpc ListLogins      (ListLoginsRequest)  returns (ListLoginsResponse);
   rpc TriggerTrain    (TrainRequest)       returns (TrainResponse);
   rpc GetTrainStatus  (TrainStatusRequest) returns (TrainStatusResponse);
   rpc ListJobs        (ListJobsRequest)    returns (ListJobsResponse);

@@ -89,6 +89,11 @@ func (cb *CircuitBreaker) ConfirmLogin(ctx context.Context, eventID int32) error
 	return cb.client.ConfirmLogin(ctx, eventID)
 }
 
+// RecentLogins도 판정과 무관하므로 그대로 전달한다.
+func (cb *CircuitBreaker) RecentLogins(ctx context.Context, userID string) ([]Login, error) {
+	return cb.client.RecentLogins(ctx, userID)
+}
+
 // Close는 내부 클라이언트가 Closer를 구현하면 그대로 위임한다.
 func (cb *CircuitBreaker) Close() error {
 	if closer, ok := cb.client.(interface{ Close() error }); ok {

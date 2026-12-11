@@ -16,6 +16,7 @@ Client ──▶ rev (HTTPS :443) ──▶ 백엔드 (PickStranger SDK)
              ◀──────────────────────┘
              │  /internal/analyze   위험도 판정
              │  /internal/confirm   2차 인증 통과 알림
+             │  /internal/logins    최근 로그인 조회
              │
              ├── Redis              핑거프린트, 블랙리스트
              └── Circuit Breaker ──▶ ai-lb (Nginx, round-robin)
@@ -89,6 +90,7 @@ AI 서버가 사용자의 과거 로그인과 비교해 점수(0~100)를 매깁�
 |---|---|---|
 | `/internal/analyze` | `{"session_token": "...", "user_id": "..."}` | `{"action": "ALLOW", "risk_score": 0.1, "is_anomaly": false, "event_id": 1}` |
 | `/internal/confirm` | `{"event_id": 1}` | `204 No Content` |
+| `/internal/logins` | `{"user_id": "..."}` | `{"logins": [{"time": "...", "country": "KR", "os": "macOS", "browser": "Chrome", "action": "BLOCK", "risk_score": 0.75, "reasons": ["new_country"], "confirmed": false}]}` |
 
 | 오류 | 이유 |
 |---|---|
@@ -196,6 +198,7 @@ reverse-proxy-agent/
 │   ├── proxy.go                 # 블랙리스트 확인, 세션 토큰 발급, 백엔드로 전달
 │   ├── analyze.go               # /internal/analyze
 │   ├── confirm.go               # /internal/confirm
+│   ├── logins.go                # /internal/logins
 │   ├── tls.go                   # HTTPS, 자동 인증서
 │   └── blocked.html             # 차단 안내 화면
 ├── internal/
