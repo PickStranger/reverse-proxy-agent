@@ -3,10 +3,14 @@ package redis
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
+
+// ErrFingerprintNotFound는 session_token이 없거나 만료됐을 때 반환된다.
+var ErrFingerprintNotFound = errors.New("fingerprint not found")
 
 type Client struct {
 	rdb *redis.Client
@@ -15,6 +19,10 @@ type Client struct {
 func NewClient(addr string) *Client {
 	rdb := redis.NewClient(&redis.Options{
 		Addr: addr,
+		// Redis가 멈춰도 요청이 오래 기다리지 않게 한다(Fail-Open).
+		DialTimeout:  200 * time.Millisecond,
+		ReadTimeout:  200 * time.Millisecond,
+		WriteTimeout: 200 * time.Millisecond,
 	})
 	return &Client{rdb: rdb}
 }
@@ -51,7 +59,7 @@ func (c *Client) StoreFingerprint(ctx context.Context, sessionToken string, data
 func (c *Client) GetFingerprint(ctx context.Context, sessionToken string, dest interface{}) error {
 	val, err := c.rdb.Get(ctx, "fp:"+sessionToken).Result()
 	if err == redis.Nil {
-		return nil
+		return ErrFingerprintNotFound
 	}
 	if err != nil {
 		return err

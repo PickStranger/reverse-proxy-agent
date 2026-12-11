@@ -1,0 +1,110 @@
+services:
+    rba:
+      image: pickstranger-ai:561c9bd
+      container_name: pickstranger-ai
+      ports:
+        - "50051:50051"
+      environment:
+        GRPC_PORT: "50051"
+        GRPC_MAX_WORKERS: "10"
+        OMP_NUM_THREADS: "1"
+        MODEL_PATH: "models/xgboost_v1.json"
+        PREPROCESSOR_PATH: "models/preprocessor_v1.pkl"
+      volumes:
+        - rba-models:/app/models
+        - rba-data:/app/data
+      restart: unless-stopped
+
+    rba2:
+      image: pickstranger-ai:561c9bd
+      container_name: pickstranger-ai-2
+      environment:
+        GRPC_PORT: "50051"
+        GRPC_MAX_WORKERS: "10"
+        OMP_NUM_THREADS: "1"
+        MODEL_PATH: "models/xgboost_v1.json"
+        PREPROCESSOR_PATH: "models/preprocessor_v1.pkl"
+      volumes:
+        - rba-models:/app/models
+        - rba-data:/app/data
+      restart: unless-stopped
+
+    ai-lb:
+      image: nginx:alpine
+      container_name: pickstranger-ai-lb
+      volumes:
+        - ./nginx-grpc-lb.conf:/etc/nginx/conf.d/default.conf:ro
+      depends_on:
+        - rba
+        - rba2
+      restart: unless-stopped
+    proto-export:
+      image: hamoyae/pickstranger-ai:latest
+      container_name: pickstranger-ai-proto-export
+      entrypoint: ["sh", "-c", "cp /app/src/api/rba_service.proto /out/rba_service.proto && chmod 666 /out/rba_service.proto && echo 'rba_service.proto exported'"]
+      volumes:
+        - ./:/out
+
+    redis:
+      image: redis:7-alpine
+      container_name: pickstranger-redis
+      ports:
+        - "6379:6379"
+      restart: unless-stopped
+
+    dummy-backend:
+      image: nginx:alpine
+      container_name: pickstranger-dummy-backend
+      # 기본 nginx welcome 페이지가 200 OK로 응답하므로 더미 백엔드로 충분
+      volumes:
+        - ./dummy-backend-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      restart: unless-stopped
+
+    rev:
+      image: pickstranger-rev:1825bca
+      container_name: pickstranger-rev
+      volumes:
+        - ./geoip:/geoip:ro
+      ports:
+        - "9000:9000"
+      environment:
+        PORT: "9000"
+        TARGET_URL: "http://dummy-backend:80"
+        USE_MOCK_AI: "false"
+        AI_GRPC_ADDR: "ai-lb:50060"
+        GEOIP_DB: "/geoip/dbip-country-lite.mmdb"
+        INTERNAL_API_KEY: "${INTERNAL_API_KEY:?.env에 INTERNAL_API_KEY 필요}"
+        REDIS_ADDR: "redis:6379"
+        BLOCK_THRESHOLD: "0.8"
+        BLACKLIST_TTL: "3600"
+        AI_TIMEOUT: "5s"
+        CIRCUIT_BREAKER_THRESHOLD: "1000000"
+      depends_on:
+        - rba
+        - rba2
+        - ai-lb
+        - redis
+        - dummy-backend
+      restart: unless-stopped
+
+    prometheus:
+      image: prom/prometheus:latest
+      container_name: pickstranger-prometheus
+      ports:
+        - "9090:9090"
+      volumes:
+        - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      restart: unless-stopped
+
+    grafana:
+      image: grafana/grafana:latest
+      container_name: pickstranger-grafana
+      ports:
+        - "3000:3000"
+      environment:
+        GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD 필요}"
+      restart: unless-stopped
+
+volumes:
+  rba-models:
+  rba-data:

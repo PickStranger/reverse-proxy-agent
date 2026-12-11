@@ -1,0 +1,40 @@
+# .env에 AI_IMAGE와 INTERNAL_API_KEY가 필요하다 (.env.example 참고).
+# 컨테이너 안의 localhost는 VM이 아니다. 백엔드가 같은 VM이면 TARGET_URL=http://host.docker.internal:<포트>
+services:
+  rev:
+    build: .
+    env_file: .env
+    environment:
+      PORT: "9000"
+      REDIS_ADDR: redis:6379
+      AI_GRPC_ADDR: ai:50051
+      USE_MOCK_AI: "false"
+    ports:
+      - "9000:9000"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+
+  # redis와 ai는 포트를 공개하지 않는다.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  ai:
+    image: ${AI_IMAGE:?.env에 AI_IMAGE를 설정하세요}
+    volumes:
+      - ai-data:/app/data # 로그인 기록 DB
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090" # VM 안에서만 접속 가능
+    restart: unless-stopped
+
+volumes:
+  ai-data:
+  prometheus-data:

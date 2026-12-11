@@ -161,3 +161,7 @@ reverse-proxy-agent/
 ## 팀
 
 - 2인 프로젝트 (리버스 프록시 설계, gRPC 연동, 성능 검증 및 병목 분석 담당)
+
+## 라이선스 표기
+
+국가 판별 데이터: [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0)

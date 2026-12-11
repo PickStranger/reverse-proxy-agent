@@ -7,8 +7,6 @@ import (
 	"net"
 	"net/http"
 	"time"
-
-	redisclient "github.com/PickStranger/reverse-proxy-agent/internal/redis"
 )
 
 type Fingerprint struct {
@@ -18,7 +16,11 @@ type Fingerprint struct {
 	Hash      string
 }
 
-func ExtractAndStoreFingerprint(r *http.Request, rc *redisclient.Client) (Fingerprint, string, error) {
+type FingerprintStore interface {
+	StoreFingerprint(ctx context.Context, sessionToken string, data interface{}, ttl time.Duration) error
+}
+
+func ExtractAndStoreFingerprint(r *http.Request, store FingerprintStore) (Fingerprint, string, error) {
 	// 1. fingerprint 추출
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 	ua := r.Header.Get("User-Agent")
@@ -42,7 +44,7 @@ func ExtractAndStoreFingerprint(r *http.Request, rc *redisclient.Client) (Finger
 
 	// 3. Redis에 임시 저장 (TTL 60초)
 	ctx := context.Background()
-	err = rc.StoreFingerprint(ctx, sessionToken, fp, 60*time.Second)
+	err = store.StoreFingerprint(ctx, sessionToken, fp, 60*time.Second)
 	if err != nil {
 		return fp, "", err
 	}

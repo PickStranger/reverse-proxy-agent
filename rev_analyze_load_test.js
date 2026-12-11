@@ -1,3 +1,6 @@
+// 백엔드(TARGET_URL)는 받은 X-Session-Token을 응답 헤더로 돌려줘야 한다 (VM의 dummy-backend가 그렇게 동작).
+// 실행: k6 run -e BASE_URL=... -e INTERNAL_API_KEY=... rev_analyze_load_test.js
+// 주의: AI DB에 가짜 기록이 쌓이므로 운영 AI 서버에는 실행하지 않는다.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
@@ -5,7 +8,7 @@ import { Rate, Trend } from 'k6/metrics';
 const errorRate = new Rate('errors');
 const analyzeDuration = new Trend('analyze_duration');
 
-const BASE_URL = 'http://20.89.171.1:9000';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:9000';
 
 export const options = {
   stages: [
@@ -50,7 +53,7 @@ export default function () {
       user_id: userId,
     }),
     {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Key': __ENV.INTERNAL_API_KEY },
     }
   );
 

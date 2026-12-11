@@ -1,6 +1,9 @@
 package config
 
 import (
+	"errors"
+	"io/fs"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +16,9 @@ type Config struct {
 	TargetURL               string
 	RedisAddr               string
 	Port                    string
+	TLSDomain               string // 설정하면 이 도메인의 HTTPS를 켠다
+	TLSCertDir              string // 발급받은 인증서를 보관할 폴더
+	InternalAPIKey          string // SDK가 /internal/analyze 호출 시 보내는 공유 키
 	BlockThreshold          float64
 	BlacklistTTL            time.Duration // int → time.Duration으로 변경
 	WhitelistIPs            map[string]bool
@@ -23,6 +29,7 @@ type Config struct {
 	// ─── AI gRPC 연동 ───────────────────────────────
 	UseMockAI  bool   // true면 Mock, false면 실제 gRPC 서버 호출
 	AIGrpcAddr string // AI 이상탐지 gRPC 서버 주소 (host:port)
+	GeoIPDB    string // 국가 판별용 .mmdb 경로 (비어 있으면 국가 기반 탐지 꺼짐)
 	AIGrpcTLS  bool   // AI gRPC 연결에 TLS 사용 여부
 
 	// ─── 서비스앱(백엔드) HTTPS 연동 ─────────────────
@@ -31,7 +38,10 @@ type Config struct {
 }
 
 func Load() *Config {
-	godotenv.Load()
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		// err에는 .env 내용(비밀값)이 포함될 수 있어 출력하지 않는다.
+		log.Print("경고: .env 파싱 실패, 파일의 모든 설정이 무시됨 (모든 줄이 KEY=값 형식인지 확인)")
+	}
 
 	whitelistRaw := strings.Split(getEnv("WHITELIST_IPS", ""), ",")
 	whitelist := make(map[string]bool)
@@ -54,6 +64,9 @@ func Load() *Config {
 	}
 
 	cbThreshold, _ := strconv.Atoi(getEnv("CIRCUIT_BREAKER_THRESHOLD", "5"))
+	if cbThreshold <= 0 {
+		cbThreshold = 5
+	}
 	cbCooldown, err := time.ParseDuration(getEnv("CIRCUIT_BREAKER_COOLDOWN", "30s"))
 	if err != nil {
 		cbCooldown = 30 * time.Second
@@ -63,6 +76,9 @@ func Load() *Config {
 		TargetURL:               getEnv("TARGET_URL", "http://localhost:8080"),
 		RedisAddr:               getEnv("REDIS_ADDR", "localhost:6379"),
 		Port:                    getEnv("PORT", "9000"),
+		TLSDomain:               getEnv("TLS_DOMAIN", ""),
+		TLSCertDir:              getEnv("TLS_CERT_DIR", "/certs"),
+		InternalAPIKey:          getEnv("INTERNAL_API_KEY", ""),
 		BlockThreshold:          blockThreshold,
 		BlacklistTTL:            time.Duration(blacklistTTL) * time.Second, // 변환
 		WhitelistIPs:            whitelist,
@@ -72,6 +88,7 @@ func Load() *Config {
 
 		UseMockAI:  getEnvBool("USE_MOCK_AI", false),
 		AIGrpcAddr: getEnv("AI_GRPC_ADDR", "localhost:50051"),
+		GeoIPDB:    getEnv("GEOIP_DB", ""),
 		AIGrpcTLS:  getEnvBool("AI_GRPC_TLS", false),
 
 		TargetInsecureSkipVerify: getEnvBool("TARGET_INSECURE_SKIP_VERIFY", false),

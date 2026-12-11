@@ -35,13 +35,13 @@ var (
 		[]string{"status"}, // success / error / timeout
 	)
 
-	// ALLOW/BLOCK 판정 카운터
+	// ALLOW/CHALLENGE/BLOCK 판정 카운터
 	RiskDecisionTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "rev_risk_decision_total",
-			Help: "Total number of ALLOW/BLOCK decisions made",
+			Help: "Total number of ALLOW/CHALLENGE/BLOCK decisions made",
 		},
-		[]string{"decision"}, // allow / block
+		[]string{"decision"}, // allow / challenge / block
 	)
 
 	// 현재 처리 중인 요청 수 (동시성 확인용)

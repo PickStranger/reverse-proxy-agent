@@ -7,7 +7,7 @@ const errorRate = new Rate('errors');
 const proxyDuration = new Trend('proxy_duration');
 
 // ─── 대상 서버 ───────────────────────────────
-const BASE_URL = 'http://20.89.171.1:9000';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:9000';
 
 // ─── 단계적 부하 증가 시나리오 ───────────────
 // 100 → 500 → 1000 동시 사용자까지 단계적으로 올림

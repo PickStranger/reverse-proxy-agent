@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/PickStranger/reverse-proxy-agent/internal/metrics"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // CircuitBreaker는 AIClient를 감싸서, AI 서버 연속 장애 시
@@ -19,7 +21,8 @@ type CircuitBreaker struct {
 
 	mu                  sync.Mutex
 	consecutiveFailures int
-	openUntil           time.Time
+	openUntil           time.Time // zero면 닫힘
+	probing             bool      // 복구 확인 요청이 진행 중
 }
 
 func NewCircuitBreaker(client AIClient, threshold int, cooldown time.Duration) *CircuitBreaker {
@@ -30,46 +33,60 @@ func NewCircuitBreaker(client AIClient, threshold int, cooldown time.Duration) *
 	}
 }
 
+// Predict는 AI 호출에 실패하면 항상 기본값(ALLOW)을 반환한다.
 func (cb *CircuitBreaker) Predict(ctx context.Context, req *PredictInput) (*PredictResult, error) {
 	cb.mu.Lock()
-	open := time.Now().Before(cb.openUntil)
+	probe := !cb.openUntil.IsZero() && !cb.probing && !time.Now().Before(cb.openUntil)
+	skip := !cb.openUntil.IsZero() && !probe
+	if probe {
+		cb.probing = true
+	}
 	cb.mu.Unlock()
 
-	// ─── 회로가 열려있으면: AI 호출 생략, 즉시 기본값(ALLOW)으로 응답 ───
-	if open {
+	if skip {
 		metrics.FailOpenTotal.Inc()
 		log.Printf("회로차단기 OPEN: AI 호출 생략, 기본 ALLOW 처리 user=%s", req.UserID)
-		return &PredictResult{
-			IsAnomaly: false,
-			RiskScore: 0,
-			EventID:   0,
-		}, nil
+		return &PredictResult{}, nil
 	}
 
-	// ─── 정상 호출 시도 ───
 	resp, err := cb.client.Predict(ctx, req)
 
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
+	if probe {
+		cb.probing = false
+	}
 
 	if err != nil {
-		cb.consecutiveFailures++
-		if cb.consecutiveFailures >= cb.threshold {
-			cb.openUntil = time.Now().Add(cb.cooldown)
-			metrics.CircuitBreakerOpen.Set(1)
-			log.Printf("회로차단기 OPEN 전환: 연속 실패 %d회 도달, %v 동안 AI 호출 생략", cb.consecutiveFailures, cb.cooldown)
+		metrics.FailOpenTotal.Inc()
+		log.Printf("AI 오류, 기본 ALLOW 처리: user=%s err=%v", req.UserID, err)
+		// 서버 장애만 센다. 잘못된 요청까지 세면 공격자가 회로를 열어 탐지를 끌 수 있다.
+		if code := status.Code(err); code == codes.Unavailable || code == codes.DeadlineExceeded {
+			cb.consecutiveFailures++
+			if cb.consecutiveFailures >= cb.threshold {
+				cb.openUntil = time.Now().Add(cb.cooldown)
+				metrics.CircuitBreakerOpen.Set(1)
+				log.Printf("회로차단기 OPEN 전환: 연속 실패 %d회, %v 동안 AI 호출 생략", cb.consecutiveFailures, cb.cooldown)
+			}
 		}
-		return nil, err
+		return &PredictResult{}, nil
 	}
 
-	// 성공 시 상태 초기화 (회로 닫힘)
-	if cb.consecutiveFailures > 0 {
-		log.Printf("회로차단기 CLOSED 복귀: AI 서버 정상 응답 확인")
+	// 열리기 전에 출발한 요청의 늦은 성공으로는 회로를 닫지 않는다.
+	if probe || cb.openUntil.IsZero() {
+		if probe {
+			log.Printf("회로차단기 CLOSED 복귀: AI 서버 정상 응답 확인")
+		}
+		cb.consecutiveFailures = 0
+		cb.openUntil = time.Time{}
+		metrics.CircuitBreakerOpen.Set(0)
 	}
-	cb.consecutiveFailures = 0
-	metrics.CircuitBreakerOpen.Set(0)
-
 	return resp, nil
+}
+
+// ConfirmLogin은 판정과 무관하므로 회로 상태와 상관없이 그대로 전달한다.
+func (cb *CircuitBreaker) ConfirmLogin(ctx context.Context, eventID int32) error {
+	return cb.client.ConfirmLogin(ctx, eventID)
 }
 
 // Close는 내부 클라이언트가 Closer를 구현하면 그대로 위임한다.
