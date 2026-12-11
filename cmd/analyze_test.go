@@ -42,15 +42,22 @@ func (s *fakeStore) GetFingerprint(_ context.Context, token string, dest interfa
 }
 
 type fakeAI struct {
-	calls   int
-	last    *aigrpc.PredictInput
-	anomaly bool
+	calls      int
+	last       *aigrpc.PredictInput
+	anomaly    bool
+	confirmed  []int32
+	confirmErr error
+}
+
+func (a *fakeAI) ConfirmLogin(_ context.Context, id int32) error {
+	a.confirmed = append(a.confirmed, id)
+	return a.confirmErr
 }
 
 func (a *fakeAI) Predict(_ context.Context, in *aigrpc.PredictInput) (*aigrpc.PredictResult, error) {
 	a.calls++
 	a.last = in
-	return &aigrpc.PredictResult{IsAnomaly: a.anomaly, RiskScore: 0.1}, nil
+	return &aigrpc.PredictResult{IsAnomaly: a.anomaly, RiskScore: 0.1, EventID: 7}, nil
 }
 
 func TestAnalyze(t *testing.T) {
@@ -89,10 +96,16 @@ func TestAnalyze(t *testing.T) {
 			if w.Code != tt.status {
 				t.Fatalf("status = %d, want %d", w.Code, tt.status)
 			}
-			var resp struct{ Action string }
+			var resp struct {
+				Action  string
+				EventID int32 `json:"event_id"`
+			}
 			json.Unmarshal(w.Body.Bytes(), &resp)
 			if resp.Action != tt.action {
 				t.Errorf("action = %q, want %q", resp.Action, tt.action)
+			}
+			if wantID := int32(7 * tt.aiCalls); resp.EventID != wantID {
+				t.Errorf("event_id = %d, want %d", resp.EventID, wantID)
 			}
 			if ai.calls != tt.aiCalls || len(store.blacklisted) != tt.blacklisted {
 				t.Errorf("AI 호출 %d회, 블랙리스트 %d회", ai.calls, len(store.blacklisted))
@@ -150,5 +163,43 @@ func TestActionFromResult(t *testing.T) {
 		if got := actionFromResult(tt.anomaly, tt.score); got != tt.want {
 			t.Errorf("actionFromResult(%v, %v) = %s, want %s", tt.anomaly, tt.score, got, tt.want)
 		}
+	}
+}
+
+func TestConfirm(t *testing.T) {
+	tests := []struct {
+		name, method, key, body string
+		aiErr                   error
+		status                  int
+		confirmed               int
+	}{
+		{name: "키 없음", body: `{"event_id":7}`, status: 401},
+		{name: "키 틀림", key: "wrong", body: `{"event_id":7}`, status: 401},
+		{name: "GET", method: "GET", key: "secret", status: 405},
+		{name: "잘못된 JSON", key: "secret", body: `{`, status: 400},
+		{name: "event_id 없음", key: "secret", body: `{}`, status: 400},
+		{name: "음수", key: "secret", body: `{"event_id":-1}`, status: 400},
+		{name: "큰 본문", key: "secret", body: `{"x":"` + strings.Repeat("a", 5000) + `"}`, status: 413},
+		{name: "정상", key: "secret", body: `{"event_id":7}`, status: 204, confirmed: 1},
+		{name: "AI 오류", key: "secret", body: `{"event_id":7}`, aiErr: errors.New("down"), status: 502, confirmed: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ai := &fakeAI{confirmErr: tt.aiErr}
+			method := tt.method
+			if method == "" {
+				method = "POST"
+			}
+			req := httptest.NewRequest(method, "/internal/confirm", strings.NewReader(tt.body))
+			req.Header.Set("X-Internal-Key", tt.key)
+			w := httptest.NewRecorder()
+			confirmHandler(ai, "secret").ServeHTTP(w, req)
+			if w.Code != tt.status {
+				t.Errorf("status = %d, want %d", w.Code, tt.status)
+			}
+			if len(ai.confirmed) != tt.confirmed || (tt.confirmed == 1 && ai.confirmed[0] != 7) {
+				t.Errorf("confirmed = %v", ai.confirmed)
+			}
+		})
 	}
 }

@@ -22,6 +22,8 @@ func (s *stubAI) Predict(context.Context, *PredictInput) (*PredictResult, error)
 	return s.fn()
 }
 
+func (s *stubAI) ConfirmLogin(context.Context, int32) error { return nil }
+
 func fail(code codes.Code) func() (*PredictResult, error) {
 	return func() (*PredictResult, error) { return nil, status.Error(code, "x") }
 }

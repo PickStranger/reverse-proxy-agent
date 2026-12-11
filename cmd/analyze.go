@@ -26,15 +26,6 @@ type fingerprintStore interface {
 // analyzeHandler는 SDK가 로그인 성공 후 user_id + session_token을 보내는 엔드포인트다.
 func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, country func(ip string) string, apiKey string, ttl time.Duration) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Internal-Key")), []byte(apiKey)) != 1 {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-
 		// SDK가 먼저 연결을 끊어도 판정과 차단은 끝까지 처리한다.
 		ctx := context.WithoutCancel(r.Context())
 
@@ -42,13 +33,7 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, country func(ip 
 			SessionToken string `json:"session_token"`
 			UserID       string `json:"user_id"`
 		}
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
-				http.Error(w, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
-				return
-			}
-			http.Error(w, "Bad Request", http.StatusBadRequest)
+		if !readInternal(w, r, apiKey, &req) {
 			return
 		}
 
@@ -103,6 +88,28 @@ func analyzeHandler(store fingerprintStore, ai aigrpc.AIClient, country func(ip 
 	})
 }
 
+// readInternal은 SDK 요청의 메서드, 키, 본문을 검사한다. 실패하면 오류를 응답하고 false를 반환한다.
+func readInternal(w http.ResponseWriter, r *http.Request, apiKey string, dest any) bool {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return false
+	}
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Internal-Key")), []byte(apiKey)) != 1 {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return false
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(dest); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			http.Error(w, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
+			return false
+		}
+		http.Error(w, "Bad Request", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
 func writeResult(w http.ResponseWriter, resp *aigrpc.PredictResult) {
 	action := actionFromResult(resp.IsAnomaly, resp.RiskScore)
 	metrics.RiskDecisionTotal.WithLabelValues(strings.ToLower(action)).Inc()
@@ -111,6 +118,7 @@ func writeResult(w http.ResponseWriter, resp *aigrpc.PredictResult) {
 		"risk_score": resp.RiskScore,
 		"is_anomaly": resp.IsAnomaly,
 		"action":     action,
+		"event_id":   resp.EventID, // 0이면 AI가 판정하지 못한 로그인
 	})
 }
 

@@ -15,6 +15,8 @@ type PredictResult struct {
 // 인터페이스 정의 (나중에 실제 gRPC로 교체할 때 여기만 바꾸면 됨)
 type AIClient interface {
 	Predict(ctx context.Context, req *PredictInput) (*PredictResult, error)
+	// ConfirmLogin은 본인 로그인으로 확인됐음을 AI에 알려 평소 패턴으로 학습시킨다.
+	ConfirmLogin(ctx context.Context, eventID int32) error
 }
 
 // PredictInput은 rev가 수집 가능한 데이터를 담는 요청 구조체
@@ -56,3 +58,5 @@ func (m *MockAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 		EventID:   0,
 	}, nil
 }
+
+func (m *MockAIClient) ConfirmLogin(context.Context, int32) error { return nil }

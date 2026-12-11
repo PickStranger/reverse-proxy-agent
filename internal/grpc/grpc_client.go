@@ -79,6 +79,16 @@ func (g *GRPCAIClient) Predict(ctx context.Context, req *PredictInput) (*Predict
 	}, nil
 }
 
+func (g *GRPCAIClient) ConfirmLogin(ctx context.Context, eventID int32) error {
+	if g.timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, g.timeout)
+		defer cancel()
+	}
+	_, err := g.client.LabelEvent(ctx, &rbapb.LabelRequest{EventId: eventID, IsAttack: false})
+	return err
+}
+
 // Close는 gRPC 연결을 닫는다. main에서 defer로 호출.
 func (g *GRPCAIClient) Close() error {
 	return g.conn.Close()

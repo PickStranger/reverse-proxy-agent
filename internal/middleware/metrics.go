@@ -25,7 +25,7 @@ func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter 
 // 라벨 값을 고정한다. 요청 경로를 그대로 쓰면 시계열이 끝없이 늘어난다.
 func pathLabel(path string) string {
 	switch path {
-	case "/internal/analyze", "/metrics":
+	case "/internal/analyze", "/internal/confirm", "/metrics":
 		return path
 	}
 	return "proxy"

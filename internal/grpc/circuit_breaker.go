@@ -84,6 +84,11 @@ func (cb *CircuitBreaker) Predict(ctx context.Context, req *PredictInput) (*Pred
 	return resp, nil
 }
 
+// ConfirmLogin은 판정과 무관하므로 회로 상태와 상관없이 그대로 전달한다.
+func (cb *CircuitBreaker) ConfirmLogin(ctx context.Context, eventID int32) error {
+	return cb.client.ConfirmLogin(ctx, eventID)
+}
+
 // Close는 내부 클라이언트가 Closer를 구현하면 그대로 위임한다.
 func (cb *CircuitBreaker) Close() error {
 	if closer, ok := cb.client.(interface{ Close() error }); ok {

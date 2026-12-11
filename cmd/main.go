@@ -60,6 +60,7 @@ func main() {
 
 	mux.Handle("/", proxyHandler(rc, proxy, cfg.WhitelistIPs))
 	mux.Handle("/internal/analyze", analyzeHandler(rc, aiClient, clientinfo.OpenGeo(cfg.GeoIPDB).Country, cfg.InternalAPIKey, cfg.BlacklistTTL))
+	mux.Handle("/internal/confirm", confirmHandler(aiClient, cfg.InternalAPIKey))
 
 	// ─── Prometheus 메트릭 엔드포인트 ───────────────────────
 	mux.Handle("/metrics", promhttp.Handler())
