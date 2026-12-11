@@ -77,60 +77,6 @@ message ListLoginsResponse {
   repeated Login logins = 1;  // 최신순, 최대 10건
 }
 
-// ────────────────────────── Train ───────────────────────────
-
-message TrainRequest {
-  string start_date      = 1;  // ISO 8601 (선택)
-  string end_date        = 2;  // ISO 8601 (선택)
-  int32  recent_days     = 3;  // 0 = 미지정
-  int32  fine_tune_trees = 4;  // 0 = 기본값(50) 사용
-}
-
-message TrainResponse {
-  string job_id  = 1;
-  string status  = 2;
-  string message = 3;
-}
-
-message TrainStatusRequest {
-  string job_id = 1;
-}
-
-message TrainStatusResponse {
-  string job_id          = 1;
-  string status          = 2;
-  string started_at      = 3;
-  string finished_at     = 4;
-  string error           = 5;
-  int32  samples         = 6;
-  int32  added_trees     = 7;
-  string new_model_path  = 8;
-}
-
-message ListJobsRequest {}
-
-message JobSummary {
-  string job_id      = 1;
-  string status      = 2;
-  string started_at  = 3;
-  string finished_at = 4;
-}
-
-message ListJobsResponse {
-  repeated JobSummary jobs = 1;
-}
-
-// ────────────────────────── Model Reload ────────────────────
-
-message ReloadRequest {
-  string model_path = 1;
-}
-
-message ReloadResponse {
-  string status       = 1;
-  string active_model = 2;
-}
-
 // ────────────────────────── Service ─────────────────────────
 
 service RBAService {
@@ -138,8 +84,4 @@ service RBAService {
   rpc Predict         (PredictRequest)     returns (PredictResponse);
   rpc LabelEvent      (LabelRequest)       returns (LabelResponse);
   rpc ListLogins      (ListLoginsRequest)  returns (ListLoginsResponse);
-  rpc TriggerTrain    (TrainRequest)       returns (TrainResponse);
-  rpc GetTrainStatus  (TrainStatusRequest) returns (TrainStatusResponse);
-  rpc ListJobs        (ListJobsRequest)    returns (ListJobsResponse);
-  rpc ReloadModel     (ReloadRequest)      returns (ReloadResponse);
 }

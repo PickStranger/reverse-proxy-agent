@@ -1,6 +1,6 @@
 services:
     rba:
-      image: pickstranger-ai:2d7c1de
+      image: pickstranger-ai:4c7ad7e
       container_name: pickstranger-ai
       ports:
         - "127.0.0.1:50051:50051"
@@ -8,24 +8,18 @@ services:
         GRPC_PORT: "50051"
         GRPC_MAX_WORKERS: "10"
         OMP_NUM_THREADS: "1"
-        MODEL_PATH: "models/xgboost_v1.json"
-        PREPROCESSOR_PATH: "models/preprocessor_v1.pkl"
       volumes:
-        - rba-models:/app/models
         - rba-data:/app/data
       restart: unless-stopped
 
     rba2:
-      image: pickstranger-ai:2d7c1de
+      image: pickstranger-ai:4c7ad7e
       container_name: pickstranger-ai-2
       environment:
         GRPC_PORT: "50051"
         GRPC_MAX_WORKERS: "10"
         OMP_NUM_THREADS: "1"
-        MODEL_PATH: "models/xgboost_v1.json"
-        PREPROCESSOR_PATH: "models/preprocessor_v1.pkl"
       volumes:
-        - rba-models:/app/models
         - rba-data:/app/data
       restart: unless-stopped
 
@@ -111,6 +105,5 @@ services:
       restart: unless-stopped
 
 volumes:
-  rba-models:
   rba-data:
   grafana-data:
